@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.9)  9 NOV 2026 11:06
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.9)  9 NOV 2026 12:58
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -793,7 +793,7 @@ Package hyperref Info: Link coloring OFF on input line 49.
 \openout5 = `praca_inzynierska.out'.
 
 Package babel Info: Main language set to 'polish'.
-<auxiliary/logoweii.jpg, id=142, 400.1349pt x 117.67966pt>
+<auxiliary/logoweii.jpg, id=134, 400.1349pt x 117.67966pt>
 File: auxiliary/logoweii.jpg Graphic file (type jpg)
 <use auxiliary/logoweii.jpg>
 Package pdftex.def Info: auxiliary/logoweii.jpg  used on input line 52.
@@ -845,14 +845,14 @@ LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <9> not available
 (Font)              Font shape `OT1/ptm/b/n' tried instead on input line 2.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <7> not available
 (Font)              Font shape `OT1/ptm/b/n' tried instead on input line 2.
-
-Underfull \vbox (badness 3058) has occurred while \output is active []
-
- [3])
+)
 \tf@toc=\write6
 \openout6 = `praca_inzynierska.toc'.
 
- [4] (./rozdzialy/00-symbole.tex) (./rozdzialy/01-wstep.tex [5
+
+Underfull \vbox (badness 3386) has occurred while \output is active []
+
+ [3] [4] (./rozdzialy/00-symbole.tex) (./rozdzialy/01-wstep.tex [5
 
 
 ] [6
@@ -866,26 +866,9 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [7]) (./rozdzialy/02-rl-w-grach.tex [8] [9
 
-{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}] [10{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
-Overfull \hbox (6.68042pt too wide) in paragraph at lines 83--84
-\T1/lmr/m/n/12 Metody ucze-nia ze wzmoc-nie-niem wy-ko-rzy-sty-wane w prak-tyce, w tym al-go-rytm DQN [[]],
- []
+{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}] [10{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]) (./rozdzialy/03-przeglad.tex [11] [12
 
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10.95> on input line 92.
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 92.
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 92.
-LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <10.95> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 92.
-LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <8> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 92.
-LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <6> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 92.
-[11]) (./rozdzialy/03-przeglad.tex [12]) (./rozdzialy/04-projekt.tex [13
-
-] [14
+]) (./rozdzialy/04-projekt.tex [13] [14
 
 ]) (./rozdzialy/05-implementacja.tex [15] [16
 
@@ -894,18 +877,18 @@ LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <6> not available
 ]) [19] (./praca_inzynierska.bbl [20
 
 
-]
-LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 36.
- (c:/texlive/2026/texmf-dist/tex/latex/lm/t1lmtt.fd
-File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-)) [21]
+]) [21]
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <10> on input line 79.
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <7.4> on input line 79.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <6> on input line 79.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <10> not available
 (Font)              Font shape `OT1/ptm/b/n' tried instead on input line 79.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <7.4> not available
+(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 79.
+LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <6> not available
 (Font)              Font shape `OT1/ptm/b/n' tried instead on input line 79.
 
 Overfull \hbox (14.2264pt too wide) in paragraph at lines 79--79
@@ -923,6 +906,10 @@ Underfull \hbox (badness 10000) in paragraph at lines 79--79
  []
 
 
+Package caption Warning: Unused \captionsetup[figure] on input line 174.
+See the caption package documentation for explanation.
+
+
 Package caption Warning: Unused \captionsetup[lstlisting] on input line 175.
 See the caption package documentation for explanation.
 
@@ -938,21 +925,21 @@ L3 programming layer <2026-09-09>
 LaTeX Warning: There were undefined references.
 
 Package rerunfilecheck Info: File `praca_inzynierska.out' has not changed.
-(rerunfilecheck)             Checksum: A50FF18931E537D9CF2C091A96C6D566;5895.
+(rerunfilecheck)             Checksum: 2BB6FE90E525B7D5F9029717BDC0785A;5623.
  ) 
 Here is how much of TeX's memory you used:
- 28397 strings out of 466968
- 509614 string characters out of 5407725
- 916070 words of memory out of 5000000
- 57289 multiletter control sequences out of 15000+600000
- 710941 words of font info for 113 fonts, out of 8000000 for 9000
+ 28180 strings out of 466968
+ 505619 string characters out of 5407725
+ 915788 words of memory out of 5000000
+ 57085 multiletter control sequences out of 15000+600000
+ 700467 words of font info for 98 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 107i,12n,118p,952b,2240s stack positions out of 10000i,1000n,20000p,200000b,200000s
-<c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmex10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi8.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr8.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmri12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on praca_inzynierska.pdf (22 pages, 958450 bytes).
+ 107i,12n,118p,952b,2192s stack positions out of 10000i,1000n,20000p,200000b,200000s
+<c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmex10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmri12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on praca_inzynierska.pdf (22 pages, 889159 bytes).
 PDF statistics:
- 455 PDF objects out of 1000 (max. 8388607)
- 386 compressed objects within 4 object streams
- 73 named destinations out of 1000 (max. 500000)
- 290 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 403 PDF objects out of 1000 (max. 8388607)
+ 345 compressed objects within 4 object streams
+ 67 named destinations out of 1000 (max. 500000)
+ 274 words of extra memory for PDF output out of 10000 (max. 10000000)
 

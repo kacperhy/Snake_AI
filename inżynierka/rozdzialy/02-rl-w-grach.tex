@@ -76,7 +76,7 @@ Gdy $Q^*$ jest znana, strategię optymalną wyznacza się według wzoru \eqref{e
 \end{equation}
 
 Bezpośrednie rozwiązanie równania \eqref{eq:bellman-opt} wymaga znajomości funkcji przejścia $P$ i nagród $R$, które w grach zwykle nie są dane w jawnej postaci. Dlatego w praktyce stosuje się metody uczące się wartości $Q^*$ na podstawie doświadczeń zbieranych podczas interakcji ze środowiskiem. Najważniejsze z nich przedstawiono w rozdziale \ref{sec:przeglad}.
-
+\iffalse
 \subsection{Sieci neuronowe}
 \label{subsec:sieci-neuronowe}
  
@@ -120,7 +120,7 @@ Sygnał wyjściowy neuronu powstaje przez podanie pobudzenia~\eqref{eq:pobudzeni
 	\label{eq:neuron}
 \end{equation}
  
-\iffalse
+
 \subsubsection{Sieć jednokierunkowa wielowarstwowa}
  
 Pojedynczy neuron realizuje jedynie proste odwzorowania. Większe możliwości daje połączenie neuronów w~warstwy, w~których wyjścia jednej warstwy stanowią wejścia następnej. Strukturę taką nazywa się siecią jednokierunkową wielowarstwową (ang.~\emph{multilayer perceptron}, MLP). Przykład sieci trójwarstwowej, w~której każdy neuron danej warstwy jest połączony ze wszystkimi neuronami warstwy następnej, przedstawiono na rysunku~\ref{fig:mlp}.

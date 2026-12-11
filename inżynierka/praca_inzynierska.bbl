@@ -30,10 +30,4 @@ Hado van Hasselt, Arthur Guez, and David Silver.
 \newblock Deep reinforcement learning with double q-learning.
 \newblock In {\em Proceedings of the AAAI Conference on Artificial Intelligence}, volume~30, pages 2094--2100, 2016.
 
-\bibitem{zajdelNeuron}
-Roman Zajdel.
-\newblock Sztuczna inteligencja. laboratorium, ćwiczenie 4: Model neuronu.
-\newblock Politechnika Rzeszowska, \url{https://materialy.prz-rzeszow.pl/pracownik/pliki/34/\%C4\%86WICZENIE\%2061.pdf}.
-\newblock Dostęp: 9.11.2026.
-
 \end{thebibliography}
