@@ -6,4 +6,89 @@
 \subsection{Sieć neuronowa}
 \subsection{Agent DQN}
 \subsection{Proces uczenia}
+
 \subsection{Interfejs graficzny}
+\label{subsec:gui}
+
+Aby umożliwić obsługę wszystkich funkcji aplikacji bez korzystania z~konsoli oraz obserwację działania agenta na bieżąco, opracowano interfejs graficzny w~module \kod{gui\_tk.py}. Interfejs zrealizowano z~wykorzystaniem biblioteki Tkinter, wchodzącej w~skład standardowej dystrybucji języka Python~\cite{pythonTkinter}. Wybór ten nie wymaga instalowania dodatkowych pakietów i~pozwala uruchomić aplikację na każdym systemie, na którym działa interpreter Pythona.
+
+\subsubsection{Układ okna}
+
+Widok okna aplikacji przedstawiono na rysunku~\ref{fig:gui}. Okno podzielono na pięć obszarów. W~nagłówku wyświetlana jest nazwa aplikacji oraz nazwy wykrytego procesora i~karty graficznej wraz z~ilością jej pamięci, dzięki czemu przy porównywaniu czasów treningu od razu widać, na jakim sprzęcie zostały uzyskane. Lewą, największą część okna zajmuje plansza gry, na której na bieżąco wyświetlany jest stan rozgrywki. Pod planszą umieszczono listę zapisanych modeli, a~u~dołu okna pasek stanu z~komunikatami o~przebiegu działania. Prawą część stanowi panel sterowania z~trzema zakładkami, odpowiadającymi trzem trybom pracy aplikacji: agentowi DQN, algorytmowi A* oraz grze sterowanej przez człowieka.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=\textwidth]{figures/GUI.png}
+	\caption{Okno aplikacji z~otwartą zakładką DQN. Źródło: opracowanie własne}
+	\label{fig:gui}
+\end{figure}
+
+Plansza skaluje się wraz z~rozmiarem okna, a~jej rozmiar w~polach można zmieniać w~zakresie od $6 \times 6$ do $20 \times 20$. Wąż jest rysowany jako ciąg kwadratów, przy czym głowa ma oczy skierowane w~stronę ruchu, co ułatwia śledzenie decyzji agenta. Pożywienie jest wyróżnione pulsującym kolorem. W~trybie A* na planszy zaznaczana jest dodatkowo ścieżka wyznaczona przez algorytm, a~po zakończeniu gry wyświetlany jest komunikat z~wynikiem.
+
+\subsubsection{Zakładka DQN}
+
+Zakładka DQN, widoczna po prawej stronie rysunku~\ref{fig:gui}, służy do trenowania i~testowania agenta. Jej część konfiguracyjna pozwala ustawić:
+\begin{itemize}
+	\item liczbę epizodów treningu, od~50 do~100\,000,
+	\item liczbę gier rozgrywanych jednocześnie w~trybie treningu w~tle, od~1 do~128,
+	\item opóźnienie między ruchami w~trybie treningu z~podglądem, od~1 do~200~ms, umożliwiające obserwację decyzji agenta,
+	\item rozmiar planszy,
+	\item urządzenie, na którym obliczana jest sieć: karta graficzna lub procesor,
+	\item nazwę, pod którą zostaną zapisane pliki modelu.
+\end{itemize}
+Pod każdym ustawieniem wyświetlany jest krótki opis jego działania, a~po najechaniu kursorem na przycisk pojawia się podpowiedź. Dzięki temu z~aplikacji można korzystać bez znajomości jej kodu.
+
+Część statystyczna wyświetla bieżący i~najlepszy wynik, numer epizodu, aktualną wartość współczynnika eksploracji $\varepsilon$ oraz średnią wartość funkcji straty. Pod statystykami umieszczono wykres przedstawiający wyniki kolejnych epizodów wraz ze średnią ruchomą z~20~epizodów, co pozwala ocenić postęp uczenia jeszcze w~trakcie treningu.
+
+Przyciski sterujące uruchamiają trening w~jednym z~dwóch trybów. W~trybie \emph{treningu w~tle} agent rozgrywa jednocześnie ustawioną liczbę gier bez ich wyświetlania, a~następnie uczy się na zebranych ruchach. W~trybie \emph{treningu z~podglądem} agent uczy się po każdym ruchu, a~gra jest widoczna na planszy, co jest wolniejsze, ale pozwala obserwować postępy. Pozostałe przyciski służą do testowania modelu wybranego z~listy, kontynuacji treningu wczytanego modelu w~każdym z~trybów oraz zatrzymania bieżącego procesu. Podczas testowania sieć przełączana jest w~tryb oceny, co wyłącza warstwy porzucania, a~akcje wybierane są zachłannie, bez eksploracji. Lista modeli zawiera pliki \kod{.pth} z~katalogu \kod{models}, posortowane od najnowszego. Zapisywane są dwa pliki: model z~najlepszym uzyskanym wynikiem oraz model z~końca treningu, a~w~ich nazwach umieszczany jest rozmiar planszy, np.~\kod{snake\_model\_best\_8x8.pth}. Przebieg każdego treningu, czyli wynik, wartość $\varepsilon$ i~strata w~kolejnych epizodach, jest dodatkowo zapisywany do pliku CSV, z~którego sporządzono wykresy przedstawione w~rozdziale~\ref{sec:wyniki}.
+
+\subsubsection{Zakładki A* i~Gracz}
+
+Zakładka A* uruchamia agenta opartego na algorytmie przeszukiwania A* połączonym z~cyklem Hamiltona, opisanym w~rozdziale~\ref{sec:przeglad}. Panel pozwala regulować szybkość gry i~rozmiar planszy, a~w~statystykach oprócz wyników wyświetla liczbę gier zakończonych wypełnieniem całej planszy. Dostępne rozmiary planszy są wyłącznie parzyste, ponieważ cykl Hamiltona na kwadratowej siatce $n \times n$ istnieje tylko dla parzystego $n$.
+
+Zakładka Gracz umożliwia samodzielną grę za pomocą klawiszy strzałek lub W, A, S, D, a~klawisz spacji rozpoczyna grę, wstrzymuje ją i~uruchamia kolejną. Naciśnięte klawisze trafiają do bufora mieszczącego do trzech skrętów, dzięki czemu szybka sekwencja dwóch klawiszy wykonana w~czasie jednego kroku gry nie zostaje utracona. Próba zawrócenia o~$180^\circ$ jest ignorowana, ponieważ prowadziłaby do natychmiastowej kolizji. Tryb ten pozwala porównać wyniki agentów z~wynikami człowieka na tej samej planszy.
+
+\subsubsection{Współpraca interfejsu z~procesem uczenia}
+
+Trening agenta trwa od kilku minut do kilku godzin. Gdyby był wykonywany w~tym samym wątku co interfejs, okno przestałoby reagować na działania użytkownika. Dlatego trening, testowanie i~działanie algorytmu A* uruchamiane są w~osobnym wątku roboczym. Biblioteka Tkinter wymaga jednak, aby elementy interfejsu były modyfikowane wyłącznie z~wątku głównego~\cite{pythonTkinter}. Komunikację między wątkami zorganizowano więc za pomocą trzech mechanizmów, przedstawionych na rysunku~\ref{fig:gui-watki}.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[>=stealth, every node/.style={font=\small, align=center},
+		blok/.style={draw, minimum width=3.4cm, minimum height=6cm},
+		mech/.style={draw, rounded corners, minimum width=3.6cm, minimum height=1cm}]
+		\node[blok] (glowny) at (0, 0) {wątek główny\\(Tkinter)};
+		\node[blok] (roboczy) at (10, 0) {wątek roboczy\\(trening, test, A*)};
+		\node[mech] (kolejka) at (5, 2) {kolejka statystyk\\\kod{queue.Queue}};
+		\node[mech] (stan) at (5, 0) {stan gry\\\kod{threading.Lock}};
+		\node[mech] (stop) at (5, -2) {sygnał zatrzymania\\\kod{threading.Event}};
+		\draw[->] (roboczy.west |- kolejka) -- (kolejka.east);
+		\draw[->] (kolejka.west) -- (glowny.east |- kolejka);
+		\draw[->] (roboczy.west |- stan) -- (stan.east);
+		\draw[->] (stan.west) -- (glowny.east |- stan);
+		\draw[->] (glowny.east |- stop) -- (stop.west);
+		\draw[->] (stop.east) -- (roboczy.west |- stop);
+	\end{tikzpicture}
+	\caption{Komunikacja między wątkiem interfejsu a~wątkiem roboczym. Źródło: opracowanie własne}
+	\label{fig:gui-watki}
+\end{figure}
+
+Wątek roboczy po każdym epizodzie umieszcza w~kolejce statystyki, takie jak wynik, wartość $\varepsilon$ i~średnia strata. Bieżący stan planszy, czyli położenie węża i~pożywienia, zapisuje do współdzielonej zmiennej chronionej blokadą, co zapobiega odczytaniu stanu zapisanego tylko w~części. Wątek główny co 33~ms, czyli około 30~razy na sekundę, opróżnia kolejkę, aktualizuje statystyki i~przerysowuje planszę. Fragment odpowiedzialnej za to metody przedstawiono na listingu~\ref{lst:poll}.
+
+\begin{lstlisting}[language=Python, caption={Okresowe odświeżanie interfejsu (fragment metody \kod{App.\_poll})}, label={lst:poll}]
+def _poll(self):
+    self._tick += 1
+    while not self.sq.empty():
+        d = self.sq.get_nowait()
+        ...
+    if self._active:
+        with self.glock:
+            gs = self.game_state
+        if gs:
+            self.game_canvas.update_state(gs, self._tick)
+    self.after(33, self._poll)
+\end{lstlisting}
+
+Metoda z~listingu~\ref{lst:poll} planuje swoje kolejne wywołanie za pomocą funkcji \kod{after}, dzięki czemu odświeżanie odbywa się w~pętli zdarzeń biblioteki Tkinter, bez blokowania interfejsu. Naciśnięcie przycisku zatrzymania ustawia sygnał typu \kod{Event}, sprawdzany przez wątek roboczy przed każdym krokiem gry, co pozwala przerwać trening w~dowolnym momencie z~zapisaniem dotychczasowego modelu.
+
+W~trybie treningu w~tle gry rozgrywane są w~uproszczonej wersji bez wizualizacji, dlatego zamiast planszy wyświetlany jest komunikat o~pracy w~tle i~numer bieżącego epizodu. Decyzje dla wszystkich jednocześnie toczących się gier obliczane są jednym wywołaniem sieci, co pozwala lepiej wykorzystać kartę graficzną. Co dziesięć faz uczenia na pasku stanu pojawia się informacja o~tym, jaką część czasu zajęło zbieranie doświadczeń, a~jaką trening sieci, co ułatwia ocenę, czy wąskim gardłem jest symulacja gry, czy obliczenia na procesorze graficznym.

@@ -1,14 +1,14 @@
 \babel@toc {polish}{}\relax 
-\contentsline {section}{Wykaz symboli, oznaczeń i skrótów}{5}{Doc-Start}%
+\contentsline {section}{Wykaz symboli, oznaczeń i~skrótów}{5}{Doc-Start}%
 \contentsline {section}{\numberline {1}Wstęp}{7}{section.1}%
-\contentsline {subsection}{\numberline {1.1}Motywacja i zarys problemu}{7}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.1}Motywacja i~zarys problemu}{7}{subsection.1.1}%
 \contentsline {subsection}{\numberline {1.2}Struktura pracy}{8}{subsection.1.2}%
-\contentsline {subsection}{\numberline {1.3}Cel i zakres pracy}{8}{subsection.1.3}%
-\contentsline {section}{\numberline {2}Uczenie ze wzmocnieniem w grach komputerowych}{9}{section.2}%
+\contentsline {subsection}{\numberline {1.3}Cel i~zakres pracy}{8}{subsection.1.3}%
+\contentsline {section}{\numberline {2}Uczenie ze wzmocnieniem w~grach komputerowych}{9}{section.2}%
 \contentsline {subsection}{\numberline {2.1}Podstawy uczenia ze wzmocnieniem}{9}{subsection.2.1}%
 \contentsline {subsubsection}{\numberline {2.1.1}Proces decyzyjny Markowa}{9}{subsubsection.2.1.1}%
-\contentsline {subsubsection}{\numberline {2.1.2}Zwrot i współczynnik dyskontowania}{10}{subsubsection.2.1.2}%
-\contentsline {subsubsection}{\numberline {2.1.3}Strategia i funkcje wartości}{10}{subsubsection.2.1.3}%
+\contentsline {subsubsection}{\numberline {2.1.2}Zwrot i~współczynnik dyskontowania}{10}{subsubsection.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}Strategia i~funkcje wartości}{10}{subsubsection.2.1.3}%
 \contentsline {subsubsection}{\numberline {2.1.4}Równania Bellmana}{10}{subsubsection.2.1.4}%
 \contentsline {subsection}{\numberline {2.2}Gry jako środowisko badawcze}{11}{subsection.2.2}%
 \contentsline {subsection}{\numberline {2.3}Przykłady zastosowań}{11}{subsection.2.3}%
@@ -29,5 +29,16 @@
 \contentsline {subsection}{\numberline {5.3}Agent DQN}{17}{subsection.5.3}%
 \contentsline {subsection}{\numberline {5.4}Proces uczenia}{17}{subsection.5.4}%
 \contentsline {subsection}{\numberline {5.5}Interfejs graficzny}{17}{subsection.5.5}%
-\contentsline {section}{\numberline {6}Podsumowanie i wnioski}{19}{section.6}%
-\contentsline {section}{Literatura}{20}{section.6}%
+\contentsline {subsubsection}{\numberline {5.5.1}Układ okna}{17}{subsubsection.5.5.1}%
+\contentsline {subsubsection}{\numberline {5.5.2}Zakładka DQN}{18}{subsubsection.5.5.2}%
+\contentsline {subsubsection}{\numberline {5.5.3}Zakładki A* i~Gracz}{19}{subsubsection.5.5.3}%
+\contentsline {subsubsection}{\numberline {5.5.4}Współpraca interfejsu z~procesem uczenia}{19}{subsubsection.5.5.4}%
+\contentsline {section}{\numberline {6}Testy i~wyniki}{23}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Środowisko testowe i~hiperparametry}{23}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Metryki oceny}{23}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Przebieg uczenia}{23}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Porównanie wariantów agenta DQN}{23}{subsection.6.4}%
+\contentsline {subsection}{\numberline {6.5}Porównanie z~agentem A*}{23}{subsection.6.5}%
+\contentsline {subsection}{\numberline {6.6}Porównanie z~wynikami z~literatury}{23}{subsection.6.6}%
+\contentsline {section}{\numberline {7}Podsumowanie i wnioski}{25}{section.7}%
+\contentsline {section}{Literatura}{26}{section.7}%

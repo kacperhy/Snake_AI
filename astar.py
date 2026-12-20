@@ -17,7 +17,8 @@ import heapq
 from snake_game import Kierunek
 
 _RUCHY = ((0, -1), (0, 1), (-1, 0), (1, 0))
-_ZEGAR = [Kierunek.PRAWO, Kierunek.DÓŁ, Kierunek.LEWO, Kierunek.GÓRA]
+_KIERUNEK_RUCHU = {(1, 0): Kierunek.PRAWO, (-1, 0): Kierunek.LEWO,
+                   (0, 1): Kierunek.DÓŁ, (0, -1): Kierunek.GÓRA}
 
 
 # Cykl Hamiltona
@@ -41,7 +42,7 @@ def _cykl_parzysta_wysokość(gw, gh):
 
 
 def zbuduj_cykl(gw, gh):
-    #Zwraca listę komórek (col, row) tworzących cykl Hamiltona
+    """Zwraca listę komórek (col, row) tworzących cykl Hamiltona."""
     if gw < 2 or gh < 2:
         raise ValueError("Zbyt mała plansza.")
     if gh % 2 == 0:
@@ -53,7 +54,7 @@ def zbuduj_cykl(gw, gh):
 
 
 class _Planer:
-    #Trzyma cykl i numer pozycji każdej komórki w cyklu
+    """Trzyma cykl i numer pozycji każdej komórki w cyklu."""
 
     def __init__(self, gw, gh, ciało):
         self.gw, self.gh = gw, gh
@@ -68,7 +69,7 @@ class _Planer:
             self.poz = {c: i for i, c in enumerate(self.cykl)}
 
     def odl(self, a, b):
-        #Ile kroków po cyklu z a do b (zawsze do przodu)
+        """Ile kroków po cyklu z a do b (zawsze do przodu)."""
         return (self.poz[b] - self.poz[a]) % self.N
 
     def następnik(self, a):
@@ -77,7 +78,7 @@ class _Planer:
 # A*
 
 def _szukaj(start, cel, zablokowane, gw, gh):
-    # algorytm zwraca listę komórek od start do cel lub None
+    """A* z heurystyką Manhattan; zwraca listę komórek od start do cel lub None."""
     stos = [(0, start)]
     skąd = {start: None}
     koszt = {start: 0}
@@ -105,10 +106,9 @@ def _szukaj(start, cel, zablokowane, gw, gh):
 
 # Wybór ruchu
 def _planer_dla(game, gw, gh, ciało):
-    #Planer jest liczony raz i trzymany na obiekcie gry 
+    """Planer jest liczony raz na grę i trzymany na obiekcie gry."""
     planer = getattr(game, "_planer_astar", None)
-    nowa_gra = getattr(game, "iteracja_klatki", 0) == 0
-    if planer is None or (planer.gw, planer.gh) != (gw, gh) or nowa_gra:
+    if planer is None or (planer.gw, planer.gh) != (gw, gh) or game.iteracja_klatki == 0:
         planer = _Planer(gw, gh, ciało)
         game._planer_astar = planer
     return planer
@@ -119,7 +119,7 @@ def wybierz_akcję(game):
     Wybiera akcję dla węża (0=prosto, 1=prawo, 2=lewo).
 
     Zwraca krotkę: (akcja: int, ścieżka: list[(col,row)] lub None)
-    ścieżka jest zwracana, gdy wąż idzie skrótem 
+    ścieżka jest zwracana, gdy wąż idzie skrótem.
     """
     b = game.rozmiar_bloku
     gw = game.szerokość // b
@@ -168,19 +168,6 @@ def wybierz_akcję(game):
 
 
 def _na_akcję(game, następna, b):
-    # Tłumaczy docelową komórkę siatki na akcję 
-    głowa = game.snake[0]
-    dx = następna[0] * b - głowa[0]
-    dy = następna[1] * b - głowa[1]
-
-    if dx > 0:
-        cel = Kierunek.PRAWO
-    elif dx < 0:
-        cel = Kierunek.LEWO
-    elif dy > 0:
-        cel = Kierunek.DÓŁ
-    else:
-        cel = Kierunek.GÓRA
-
-    diff = (_ZEGAR.index(cel) - _ZEGAR.index(game.Kierunek)) % 4
-    return {0: 0, 1: 1, 3: 2}.get(diff, 0)
+    """Tłumaczy sąsiednią komórkę siatki, na którą ma wejść głowa, na akcję."""
+    gx, gy = game.snake[0][0] // b, game.snake[0][1] // b
+    return game.akcja_do(_KIERUNEK_RUCHU[(następna[0] - gx, następna[1] - gy)])

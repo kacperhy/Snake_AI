@@ -1,49 +1,51 @@
 This is BibTeX, Version 0.99e (TeX Live 2026)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: praca_inzynierska.aux
-The style file: unsrt.bst
+The style file: unsrturl.bst
+Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=4) to 20 items from 10.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
 Database file #1: literatura.bib
-Warning--I didn't find a database entry for "hart1968"
-Warning--can't use both volume and number fields in vanhasselt2016
-You've used 6 entries,
-            1791 wiz_defined-function locations,
-            488 strings with 4892 characters,
-and the built_in function-call counts, 1929 in all, are:
-= -- 154
-> -- 132
+You've used 8 entries,
+            2616 wiz_defined-function locations,
+            642 strings with 6454 characters,
+and the built_in function-call counts, 3504 in all, are:
+= -- 344
+> -- 160
 < -- 2
-+ -- 46
-- -- 40
-* -- 168
-:= -- 316
-add.period$ -- 18
-call.type$ -- 6
-change.case$ -- 6
++ -- 52
+- -- 44
+* -- 229
+:= -- 495
+add.period$ -- 31
+call.type$ -- 8
+change.case$ -- 8
 chr.to.int$ -- 0
-cite$ -- 7
-duplicate$ -- 69
-empty$ -- 157
-format.name$ -- 40
-if$ -- 409
+cite$ -- 8
+duplicate$ -- 83
+empty$ -- 340
+format.name$ -- 44
+if$ -- 928
 int.to.chr$ -- 0
-int.to.str$ -- 6
-missing$ -- 7
-newline$ -- 33
-num.names$ -- 6
-pop$ -- 13
+int.to.str$ -- 8
+missing$ -- 8
+newline$ -- 50
+num.names$ -- 8
+pop$ -- 62
 preamble$ -- 1
 purify$ -- 0
 quote$ -- 0
-skip$ -- 36
+skip$ -- 233
 stack$ -- 0
-substring$ -- 140
-swap$ -- 20
-text.length$ -- 2
+substring$ -- 177
+swap$ -- 33
+text.length$ -- 14
 text.prefix$ -- 0
 top$ -- 0
 type$ -- 0
-warning$ -- 1
-while$ -- 17
-width$ -- 7
-write$ -- 70
-(There were 2 warnings)
+warning$ -- 0
+while$ -- 21
+width$ -- 9
+write$ -- 104

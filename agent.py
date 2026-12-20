@@ -14,10 +14,6 @@ from config import (
     ROZMIAR_BUFORA_DOŚWIADCZEŃ, ROZMIAR_UKRYTY, WSPÓŁCZYNNIK_UCZENIA,
     GAMMA, EPSILON_START, EPSILON_MIN, SPADEK_EPSILON, ROZMIAR_PARTII
 )
-# UWAGA: UŻYJ_GPU i UŻYJ_FLOAT16 czytamy jako config.UŻYJ_GPU w chwili
-# tworzenia agenta. "from config import UŻYJ_GPU" kopiowałoby wartość przy
-# imporcie, więc późniejsza zmiana (np. opcja "tryb CPU" w main.py) nie
-# docierałaby do agenta.
 
 
 def wybierz_urządzenie(urządzenie=None) -> torch.device:
@@ -25,12 +21,9 @@ def wybierz_urządzenie(urządzenie=None) -> torch.device:
     Zwraca urządzenie obliczeniowe.
 
     Args:
-        urządzenie: 'cuda', 'cpu', torch.device albo None.
-                    None = według config.UŻYJ_GPU (odczyt w tej chwili).
+        urządzenie: 'cuda', 'cpu' albo None (= według config.UŻYJ_GPU).
     """
-    if urządzenie is None:
-        urządzenie = 'cuda' if config.UŻYJ_GPU else 'cpu'
-    urządzenie = torch.device(urządzenie)
+    urządzenie = torch.device(urządzenie or ('cuda' if config.UŻYJ_GPU else 'cpu'))
     if urządzenie.type == 'cuda' and not torch.cuda.is_available():
         print("UWAGA: CUDA niedostępna – używam procesora.")
         urządzenie = torch.device('cpu')
@@ -55,21 +48,13 @@ class BuforDoświadczeń:
 
     Nowe doświadczenia czekają w małej liście w RAM i trafiają na urządzenie
     jednym kopiowaniem tuż przed losowaniem (zamiast osobno każdy ruch).
-
-    Atrybuty:
-        pojemność (int): Maksymalna liczba przechowywanych doświadczeń.
-        device (torch.device): Urządzenie, na którym leżą dane.
-        typ_danych (torch.dtype): Typ danych stanów i nagród.
     """
 
-    def __init__(self, pojemność=ROZMIAR_BUFORA_DOŚWIADCZEŃ, rozmiar_stanu=11,
-                 device=None, typ_danych=None):
-        self.device = wybierz_urządzenie(device)
-        self.typ_danych = typ_danych or typ_danych_dla(self.device)
+    def __init__(self, pojemność, rozmiar_stanu, device, typ_danych):
+        self.device, self.typ_danych = device, typ_danych
         self.pojemność = pojemność
-        self.rozmiar_stanu = rozmiar_stanu
 
-        d, t = self.device, self.typ_danych
+        d, t = device, typ_danych
         self.stany = torch.zeros((pojemność, rozmiar_stanu), dtype=t, device=d)
         self.następne_stany = torch.zeros((pojemność, rozmiar_stanu), dtype=t, device=d)
         self.akcje = torch.zeros(pojemność, dtype=torch.long, device=d)
@@ -121,36 +106,12 @@ class BuforDoświadczeń:
         return (self.stany[idx], self.akcje[idx], self.nagrody[idx],
                 self.następne_stany[idx], self.zakończone[idx])
 
-    def przenieś_na(self, device, typ_danych):
-        """Zwraca kopię bufora na innym urządzeniu (np. przy zmianie CPU↔GPU)."""
-        self._przenieś_oczekujące()
-        nowy = BuforDoświadczeń(self.pojemność, self.rozmiar_stanu, device, typ_danych)
-        for nazwa in ('stany', 'następne_stany', 'nagrody'):
-            getattr(nowy, nazwa).copy_(getattr(self, nazwa))
-        nowy.akcje.copy_(self.akcje)
-        nowy.zakończone.copy_(self.zakończone)
-        nowy.pozycja, nowy.wypełnienie = self.pozycja, self.wypełnienie
-        return nowy
-
-    # Zgodność wstecz – wcześniejsza wersja pobierała partie w osobnym wątku.
-    # Przy buforze na karcie losowanie jest natychmiastowe, więc to niepotrzebne.
-    def pobierz_wstępnie_batch(self, rozmiar_partii):
-        pass
-
-    def pobierz_wstępnie_pobrany_batch(self):
-        return None
-
-    def __len__(self):
-        return min(self.wypełnienie + len(self._oczekujące), self.pojemność)
-
 
 class DQNAgent:
     """
     Agent używający algorytmu Deep Q-Network (w wariancie Double DQN).
 
     Atrybuty:
-        rozmiar_stanu (int): Wymiar wektora stanu.
-        rozmiar_akcji (int): Liczba możliwych akcji.
         device (torch.device): Gdzie liczona jest sieć (CPU lub karta).
         pamięć (BuforDoświadczeń): Bufor przechowujący doświadczenia.
         model (QNetwork): Główna sieć neuronowa.
@@ -176,30 +137,19 @@ class DQNAgent:
         self.wykonane_kroki = 0
         self.częstotliwość_aktualizacji_docelowej = 1000
 
-        # Urządzenie (CPU/GPU)
         self.device = wybierz_urządzenie(urządzenie)
         self.typ_danych = typ_danych_dla(self.device)
 
         # Bufor doświadczeń – leży na tym samym urządzeniu co sieć
-        self.pamięć = BuforDoświadczeń(rozmiar_stanu=rozmiar_stanu,
-                                       device=self.device, typ_danych=self.typ_danych)
+        self.pamięć = BuforDoświadczeń(ROZMIAR_BUFORA_DOŚWIADCZEŃ, rozmiar_stanu,
+                                       self.device, self.typ_danych)
 
-        # Sieci i optymalizator
         self._zbuduj_sieci(rozmiar_ukryty, współczynnik_uczenia)
 
-        # Funkcja straty - Huber jest bardziej stabilna
+        # Funkcja straty – Huber jest stabilniejsza niż MSE
         self.criterion = nn.SmoothL1Loss()
 
         print(f"Używam urządzenia: {self.device}")
-        if self.device.type == 'cuda':
-            print(f"Model GPU: {torch.cuda.get_device_name(0)}")
-            if self.typ_danych == torch.float16:
-                print("Używam precyzji float16 dla szybszego treningu")
-
-        # Utworzenie katalogu na modele
-        if not os.path.exists('models'):
-            os.makedirs('models')
-            print("Utworzono katalog 'models' do przechowywania modeli.")
 
     def _zbuduj_sieci(self, rozmiar_ukryty, współczynnik_uczenia):
         """Tworzy sieć główną, docelową i optymalizator na bieżącym urządzeniu."""
@@ -209,16 +159,11 @@ class DQNAgent:
         self.model_docelowy = QNetwork(self.rozmiar_stanu, rozmiar_ukryty,
                                        self.rozmiar_akcji).to(self.device, self.typ_danych)
         self.aktualizuj_model_docelowy()
-        # Ten sam optymalizator na CPU i GPU (wcześniej CPU: Adam, GPU: AdamW)
         self.optimizer = optim.AdamW(self.model.parameters(),
                                      lr=współczynnik_uczenia, weight_decay=1e-5)
 
-    def liczba_parametrów(self) -> int:
-        """Liczba uczonych wag sieci głównej."""
-        return sum(p.numel() for p in self.model.parameters())
-
     def aktualizuj_model_docelowy(self):
-        """Aktualizacja wag modelu docelowego."""
+        """Kopiuje wagi sieci głównej do sieci docelowej."""
         self.model_docelowy.load_state_dict(self.model.state_dict())
         self.model_docelowy.eval()  # sieć docelowa nigdy nie jest trenowana
 
@@ -243,8 +188,7 @@ class DQNAgent:
         # Eksploatacja - wybór akcji o najwyższej wartości Q
         with torch.no_grad():
             tensor_stanu = torch.tensor(state, dtype=self.typ_danych).unsqueeze(0).to(self.device)
-            wartości_q = self.model(tensor_stanu)
-            return torch.argmax(wartości_q).item()
+            return torch.argmax(self.model(tensor_stanu)).item()
 
     def pobierz_akcje(self, stany):
         """
@@ -282,32 +226,25 @@ class DQNAgent:
         partia = self.pamięć.sample(self.rozmiar_partii)
         if partia is None:
             return None  # Za mało doświadczeń
+        stany, akcje, nagrody, następne_stany, zakończone = partia
 
-        tensor_stanów, tensor_akcji, tensor_nagród, tensor_następnych_stanów, tensor_zakończonych = partia
+        # Przewidywane wartości Q dla akcji, które faktycznie wykonano
+        obecne_q = self.model(stany).gather(1, akcje.unsqueeze(1)).squeeze(1)
 
-        # Obliczanie przewidywanych wartości Q dla obecnych stanów
-        obecne_wartości_q = self.model(tensor_stanów).gather(1, tensor_akcji.unsqueeze(1)).squeeze(1)
-
-        # Obliczanie wartości docelowych z podwójnym DQN dla lepszej stabilności
+        # Double DQN: akcję wybiera sieć główna, ocenia ją sieć docelowa
         with torch.no_grad():
-            # Podwójny DQN: wybieramy akcje za pomocą sieci głównej
-            następne_akcje = self.model(tensor_następnych_stanów).max(1)[1].unsqueeze(1)
-            # Ale wartości Q bierzemy z sieci docelowej
-            następne_wartości_q = self.model_docelowy(tensor_następnych_stanów).gather(1, następne_akcje).squeeze(1)
-            # Obliczamy docelowe wartości Q
-            docelowe_wartości_q = tensor_nagród + self.gamma * następne_wartości_q * (~tensor_zakończonych)
+            następne_akcje = self.model(następne_stany).max(1)[1].unsqueeze(1)
+            następne_q = self.model_docelowy(następne_stany).gather(1, następne_akcje).squeeze(1)
+            docelowe_q = nagrody + self.gamma * następne_q * (~zakończone)
 
-        # Obliczanie straty i aktualizacja modelu
-        strata = self.criterion(obecne_wartości_q, docelowe_wartości_q)
+        strata = self.criterion(obecne_q, docelowe_q)
 
-        # Optymalizacja
         self.optimizer.zero_grad()
         strata.backward()
         # Przycinanie gradientów dla stabilności
         torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
         self.optimizer.step()
 
-        # Aktualizacja modelu docelowego co określoną liczbę kroków
         if self.wykonane_kroki % self.częstotliwość_aktualizacji_docelowej == 0:
             self.aktualizuj_model_docelowy()
 
@@ -317,30 +254,10 @@ class DQNAgent:
 
         return strata.item()
 
-    def przenieś_na(self, urządzenie):
-        """Przenosi sieci, optymalizator i bufor na inne urządzenie (CPU↔GPU)."""
-        nowe = wybierz_urządzenie(urządzenie)
-        if nowe == self.device:
-            return
-        print(f"Przenoszenie modelu z {self.device} na {nowe}...")
-        stan_optymalizatora = self.optimizer.state_dict()
-        lr = self.optimizer.param_groups[0]['lr']
-
-        self.device, self.typ_danych = nowe, typ_danych_dla(nowe)
-        self.model.to(nowe, self.typ_danych)
-        self.model_docelowy.to(nowe, self.typ_danych)
-        self.optimizer = optim.AdamW(self.model.parameters(), lr=lr, weight_decay=1e-5)
-        self.optimizer.load_state_dict(stan_optymalizatora)   # stan trafia na nowe urządzenie
-        self.pamięć = self.pamięć.przenieś_na(nowe, self.typ_danych)
-
     def save(self, file_name='models/dqn_model.pth'):
-        """
-        Zapisuje model do pliku.
-
-        Args:
-            file_name (str): Ścieżka do pliku, w którym zostanie zapisany model.
-        """
-        stan_modelu = {
+        """Zapisuje model (wagi, optymalizator, epsilon itd.) do pliku."""
+        os.makedirs(os.path.dirname(file_name) or '.', exist_ok=True)
+        torch.save({
             'model_state_dict': self.model.state_dict(),
             'stan_optymalizatora': self.optimizer.state_dict(),
             'epsilon': self.epsilon,
@@ -351,8 +268,7 @@ class DQNAgent:
             'wykonane_kroki': self.wykonane_kroki,
             'device_type': self.device.type,
             'UŻYJ_FLOAT16': self.typ_danych == torch.float16,
-        }
-        torch.save(stan_modelu, file_name)
+        }, file_name)
         print(f"Model został zapisany do {file_name}")
 
     def wczytaj(self, file_name='models/dqn_model.pth'):
@@ -363,50 +279,35 @@ class DQNAgent:
         zmianie ROZMIAR_UKRYTY w config), sieci są przebudowywane pod plik –
         dzięki temu stare modele dalej się wczytują.
 
-        Args:
-            file_name (str): Ścieżka do pliku z zapisanym modelem.
-
         Returns:
             bool: True jeśli wczytanie się powiodło, False w przeciwnym razie.
         """
         try:
-            punkt_kontrolny = torch.load(file_name, map_location=self.device)
+            plik = torch.load(file_name, map_location=self.device)
 
-            # Sprawdzenie zgodności modelu
-            if punkt_kontrolny['rozmiar_stanu'] != self.rozmiar_stanu or punkt_kontrolny['rozmiar_akcji'] != self.rozmiar_akcji:
-                print(f"UWAGA: Niezgodność wymiarów modelu! Oczekiwano: {self.rozmiar_stanu}x{self.rozmiar_akcji}, "
-                      f"Wczytano: {punkt_kontrolny['rozmiar_stanu']}x{punkt_kontrolny['rozmiar_akcji']}")
-                if input("Czy chcesz kontynuować wczytywanie? (t/n): ").lower() != 't':
-                    return False
+            if (plik['rozmiar_stanu'], plik['rozmiar_akcji']) != (self.rozmiar_stanu, self.rozmiar_akcji):
+                print(f"Niezgodne wymiary modelu: oczekiwano {self.rozmiar_stanu}x{self.rozmiar_akcji}, "
+                      f"w pliku {plik['rozmiar_stanu']}x{plik['rozmiar_akcji']}")
+                return False
 
-            # Rozmiar warstwy ukrytej – starsze pliki go nie zapisywały,
-            # więc odczytujemy go z kształtu wag pierwszej warstwy.
-            wagi = punkt_kontrolny['model_state_dict']
-            rozmiar_z_pliku = punkt_kontrolny.get('rozmiar_ukryty', wagi['fc1.weight'].shape[0])
+            # Starsze pliki nie zapisywały rozmiaru warstwy ukrytej –
+            # wtedy odczytujemy go z kształtu wag pierwszej warstwy.
+            wagi = plik['model_state_dict']
+            rozmiar_z_pliku = plik.get('rozmiar_ukryty', wagi['fc1.weight'].shape[0])
             if rozmiar_z_pliku != self.rozmiar_ukryty:
                 print(f"Model ma warstwę ukrytą {rozmiar_z_pliku} (obecnie {self.rozmiar_ukryty}) "
                       f"– przebudowuję sieć pod plik.")
                 self._zbuduj_sieci(rozmiar_z_pliku, self.optimizer.param_groups[0]['lr'])
 
-            # Wczytywanie stanu modelu (typ float16/float32 dopasuje się sam)
+            # Typ float16/float32 dopasuje się sam
             self.model.load_state_dict(wagi)
             try:
-                self.optimizer.load_state_dict(punkt_kontrolny['stan_optymalizatora'])
+                self.optimizer.load_state_dict(plik['stan_optymalizatora'])
             except (ValueError, KeyError) as e:
                 print(f"Nie wczytano stanu optymalizatora ({e}) – startuje od nowa.")
-            self.epsilon = punkt_kontrolny['epsilon']
-            self.gamma = punkt_kontrolny['gamma']
-            self.rozmiar_stanu = punkt_kontrolny['rozmiar_stanu']
-            self.rozmiar_akcji = punkt_kontrolny['rozmiar_akcji']
-
-            if 'wykonane_kroki' in punkt_kontrolny:
-                self.wykonane_kroki = punkt_kontrolny['wykonane_kroki']
-
-            wczytane_urządzenie = punkt_kontrolny.get('device_type', 'cpu')
-            if wczytane_urządzenie != self.device.type:
-                print(f"Informacja: model trenowano na {wczytane_urządzenie}, teraz działa na {self.device.type}.")
-
-            # Aktualizacja modelu docelowego
+            self.epsilon = plik['epsilon']
+            self.gamma = plik['gamma']
+            self.wykonane_kroki = plik.get('wykonane_kroki', self.wykonane_kroki)
             self.aktualizuj_model_docelowy()
 
             print(f"Model został wczytany z {file_name}")
@@ -417,51 +318,3 @@ class DQNAgent:
         except Exception as e:
             print(f"Wystąpił błąd podczas wczytywania modelu: {e}")
             return False
-
-    def continue_training(self, train_function, game_params, liczba_epizodów=100, interwał_zapisu=10,
-                          force_device=None, update_learning_params=False, **train_kwargs):
-        """
-        Kontynuuje trening istniejącego modelu z możliwością zmiany urządzenia obliczeniowego.
-
-        Args:
-            train_function: Funkcja trenująca (trenuj_hybrydowo lub trenuj_tylko_cpu)
-            game_params: Parametry gry (albo obiekt gry dla trenuj_tylko_cpu)
-            liczba_epizodów: Liczba epizodów do kontynuacji treningu
-            interwał_zapisu: Co ile epizodów zapisywać model
-            force_device: Jeśli podano, wymusza urządzenie ('cpu' lub 'cuda')
-            update_learning_params: Czy aktualizować parametry uczenia (gamma, epsilon, itp.)
-            **train_kwargs: Dodatkowe parametry dla funkcji trenującej
-
-        Returns:
-            tuple: Para (wyniki, historia epsilon) z kontynuowanego treningu
-        """
-        original_device = self.device
-        if force_device:
-            self.przenieś_na(force_device)
-
-        # Aktualizacja parametrów uczenia, jeśli wymagane
-        if update_learning_params:
-            print("Aktualizuję parametry uczenia...")
-            self.gamma = float(input(f"Podaj współczynnik dyskontowania (obecny: {self.gamma}): ") or self.gamma)
-            self.epsilon = float(input(f"Podaj początkowy współczynnik eksploracji (obecny: {self.epsilon}): ") or self.epsilon)
-            self.epsilon_min = float(input(f"Podaj minimalny współczynnik eksploracji (obecny: {self.epsilon_min}): ") or self.epsilon_min)
-            self.spadek_epsilon = float(input(f"Podaj współczynnik zmniejszania eksploracji (obecny: {self.spadek_epsilon}): ") or self.spadek_epsilon)
-            self.rozmiar_partii = int(input(f"Podaj rozmiar batcha (obecny: {self.rozmiar_partii}): ") or self.rozmiar_partii)
-
-        print(f"Kontynuuję trening na urządzeniu: {self.device}")
-        print(f"Gamma: {self.gamma}, Epsilon: {self.epsilon}, partia size: {self.rozmiar_partii}")
-        print(f"Trening przez {liczba_epizodów} epizodów...")
-
-        try:
-            scores, eps_history = train_function(self, game_params,
-                                                 liczba_epizodów=liczba_epizodów,
-                                                 interwał_zapisu=interwał_zapisu,
-                                                 **train_kwargs)
-            print("Kontynuacja treningu zakończona. Model zapisany.")
-            return scores, eps_history
-        except Exception as e:
-            print(f"Błąd podczas kontynuacji treningu: {e}")
-            if self.device != original_device:
-                print(f"Przywracam model na oryginalne urządzenie: {original_device}")
-                self.przenieś_na(original_device)
-            raise e

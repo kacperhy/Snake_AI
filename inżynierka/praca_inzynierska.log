@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.9)  9 NOV 2026 12:58
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.9)  20 DEC 2026 21:20
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -793,7 +793,7 @@ Package hyperref Info: Link coloring OFF on input line 49.
 \openout5 = `praca_inzynierska.out'.
 
 Package babel Info: Main language set to 'polish'.
-<auxiliary/logoweii.jpg, id=134, 400.1349pt x 117.67966pt>
+<auxiliary/logoweii.jpg, id=178, 400.1349pt x 117.67966pt>
 File: auxiliary/logoweii.jpg Graphic file (type jpg)
 <use auxiliary/logoweii.jpg>
 Package pdftex.def Info: auxiliary/logoweii.jpg  used on input line 52.
@@ -845,101 +845,117 @@ LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <9> not available
 (Font)              Font shape `OT1/ptm/b/n' tried instead on input line 2.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <7> not available
 (Font)              Font shape `OT1/ptm/b/n' tried instead on input line 2.
-)
+
+Underfull \vbox (badness 3058) has occurred while \output is active []
+
+ [3])
 \tf@toc=\write6
 \openout6 = `praca_inzynierska.toc'.
 
+ [4] (./rozdzialy/00-symbole.tex
+Overfull \hbox (1.84242pt too wide) in paragraph at lines 25--26
+   [] \T1/lmr/m/n/12 praw-do-po-do-bie«-stwo przej-±cia do stanu $\OML/lmm/m/it/12 s[]$ \T1/lmr/m/n/12 po wy-ko-na-niu ak-cji $\OML/lmm/m/it/12 a$ \T1/lmr/m/n/12 w sta-
+ []
 
-Underfull \vbox (badness 3386) has occurred while \output is active []
-
- [3] [4] (./rozdzialy/00-symbole.tex) (./rozdzialy/01-wstep.tex [5
+[5
 
 
-] [6
+{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}]) (./rozdzialy/01-wstep.tex [6]
+Underfull \vbox (badness 6944) has occurred while \output is active []
+
+ [7
 
 ]
+Overfull \hbox (10.91194pt too wide) in paragraph at lines 23--25
+[]\T1/lmr/m/n/12 Wyniki prze-pro-wa-dzo-nych eks-pe-ry-men-tów, w tym po-rów-na-nie agenta DQN z agen-
+ []
 
-LaTeX Warning: Citation `hart1968' on page 7 undefined on input line 16.
+) (./rozdzialy/02-rl-w-grach.tex [8] [9
 
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [7]) (./rozdzialy/02-rl-w-grach.tex [8] [9
-
-{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}] [10{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]) (./rozdzialy/03-przeglad.tex [11] [12
+] [10{c:/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]) (./rozdzialy/03-przeglad.tex [11] [12
 
 ]) (./rozdzialy/04-projekt.tex [13] [14
 
 ]) (./rozdzialy/05-implementacja.tex [15] [16
 
-]) (./rozdzialy/07-podsumowanie.tex [17] [18
+]
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 13.
+ (c:/texlive/2026/texmf-dist/tex/latex/lm/t1lmtt.fd
+File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
+<figures/GUI.png, id=352, 1443.89438pt x 761.09344pt>
+File: figures/GUI.png Graphic file (type png)
+<use figures/GUI.png>
+Package pdftex.def Info: figures/GUI.png  used on input line 21.
+(pdftex.def)             Requested size: 441.01773pt x 232.46414pt.
 
-]) [19] (./praca_inzynierska.bbl [20
+Underfull \vbox (badness 4726) has occurred while \output is active []
+
+ [17] [18 <./figures/GUI.png>]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [19] (c:/texlive/2026/texmf-dist/tex/latex/listings/lstlang1.sty
+File: lstlang1.sty 2025/11/14 1.11b listings language file
+)
+Package hyperref Info: bookmark level for unknown lstlisting defaults to 0 on input line 78.
+) (./rozdzialy/06-wyniki.tex [20] [21] [22
+
+]) (./rozdzialy/07-podsumowanie.tex [23] [24
+
+]) [25] (./praca_inzynierska.bbl [26
 
 
-]) [21]
+]) [27]
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 79.
+(Font)              <10> on input line 80.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7.4> on input line 79.
+(Font)              <7.4> on input line 80.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 79.
+(Font)              <6> on input line 80.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <10> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 79.
+(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 80.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <7.4> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 79.
+(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 80.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <6> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 79.
+(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 80.
 
-Overfull \hbox (14.2264pt too wide) in paragraph at lines 79--79
+Overfull \hbox (14.2264pt too wide) in paragraph at lines 80--80
 [][]| 
  []
 
 
-Overfull \hbox (14.2264pt too wide) in paragraph at lines 79--79
+Overfull \hbox (14.2264pt too wide) in paragraph at lines 80--80
 [][]| 
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 79--79
+Underfull \hbox (badness 10000) in paragraph at lines 80--80
 [][]
  []
 
-
-Package caption Warning: Unused \captionsetup[figure] on input line 174.
-See the caption package documentation for explanation.
-
-
-Package caption Warning: Unused \captionsetup[lstlisting] on input line 175.
-See the caption package documentation for explanation.
-
-[22
+[28
 
 ] (./praca_inzynierska.aux)
  ***********
 LaTeX2e <2026-11-01>
 L3 programming layer <2026-09-09>
  ***********
-
-
-LaTeX Warning: There were undefined references.
-
 Package rerunfilecheck Info: File `praca_inzynierska.out' has not changed.
-(rerunfilecheck)             Checksum: 2BB6FE90E525B7D5F9029717BDC0785A;5623.
+(rerunfilecheck)             Checksum: 00E3920DECBF59AB7E30320310FBFFA3;7630.
  ) 
 Here is how much of TeX's memory you used:
- 28180 strings out of 466968
- 505619 string characters out of 5407725
- 915788 words of memory out of 5000000
- 57085 multiletter control sequences out of 15000+600000
- 700467 words of font info for 98 fonts, out of 8000000 for 9000
+ 28842 strings out of 466968
+ 514124 string characters out of 5407725
+ 1184482 words of memory out of 5000000
+ 57701 multiletter control sequences out of 15000+600000
+ 704730 words of font info for 103 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 107i,12n,118p,952b,2192s stack positions out of 10000i,1000n,20000p,200000b,200000s
-<c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmex10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmri12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on praca_inzynierska.pdf (22 pages, 889159 bytes).
+ 107i,12n,118p,1324b,2248s stack positions out of 10000i,1000n,20000p,200000b,200000s
+<c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmex10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmmi9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr6.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmr9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmri12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt10.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt12.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt9.pfb><c:/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on praca_inzynierska.pdf (28 pages, 1059327 bytes).
 PDF statistics:
- 403 PDF objects out of 1000 (max. 8388607)
- 345 compressed objects within 4 object streams
- 67 named destinations out of 1000 (max. 500000)
- 274 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 551 PDF objects out of 1000 (max. 8388607)
+ 475 compressed objects within 5 object streams
+ 100 named destinations out of 1000 (max. 500000)
+ 367 words of extra memory for PDF output out of 10000 (max. 10000000)
 

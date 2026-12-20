@@ -9,25 +9,42 @@ Richard~S. Sutton and Andrew~G. Barto.
 Volodymyr Mnih, Koray Kavukcuoglu, David Silver, Andrei~A. Rusu, Joel Veness, Marc~G. Bellemare, Alex Graves, Martin Riedmiller, Andreas~K. Fidjeland, Georg Ostrovski, et~al.
 \newblock Human-level control through deep reinforcement learning.
 \newblock {\em Nature}, 518(7540):529--533, 2015.
+\newblock \href {https://doi.org/10.1038/nature14236} {\path{doi:10.1038/nature14236}}.
 
 \bibitem{watkins1992}
 Christopher J. C.~H. Watkins and Peter Dayan.
 \newblock Q-learning.
 \newblock {\em Machine Learning}, 8(3--4):279--292, 1992.
+\newblock \href {https://doi.org/10.1007/BF00992698} {\path{doi:10.1007/BF00992698}}.
 
 \bibitem{silver2016}
 David Silver, Aja Huang, Chris~J. Maddison, Arthur Guez, Laurent Sifre, George van~den Driessche, Julian Schrittwieser, Ioannis Antonoglou, Veda Panneershelvam, Marc Lanctot, et~al.
 \newblock Mastering the game of {Go} with deep neural networks and tree search.
 \newblock {\em Nature}, 529(7587):484--489, 2016.
+\newblock \href {https://doi.org/10.1038/nature16961} {\path{doi:10.1038/nature16961}}.
 
 \bibitem{vinyals2019}
 Oriol Vinyals, Igor Babuschkin, Wojciech~M. Czarnecki, Micha{\"e}l Mathieu, Andrew Dudzik, Junyoung Chung, David~H. Choi, Richard Powell, Timo Ewalds, Petko Georgiev, et~al.
 \newblock Grandmaster level in {StarCraft II} using multi-agent reinforcement learning.
 \newblock {\em Nature}, 575(7782):350--354, 2019.
+\newblock \href {https://doi.org/10.1038/s41586-019-1724-z} {\path{doi:10.1038/s41586-019-1724-z}}.
 
 \bibitem{vanhasselt2016}
 Hado van Hasselt, Arthur Guez, and David Silver.
 \newblock Deep reinforcement learning with double q-learning.
 \newblock In {\em Proceedings of the AAAI Conference on Artificial Intelligence}, volume~30, pages 2094--2100, 2016.
+\newblock \href {https://doi.org/10.1609/aaai.v30i1.10295} {\path{doi:10.1609/aaai.v30i1.10295}}.
+
+\bibitem{hart1968}
+Peter~E. Hart, Nils~J. Nilsson, and Bertram Raphael.
+\newblock A formal basis for the heuristic determination of minimum cost paths.
+\newblock {\em IEEE Transactions on Systems Science and Cybernetics}, 4(2):100--107, 1968.
+\newblock \href {https://doi.org/10.1109/TSSC.1968.300136} {\path{doi:10.1109/TSSC.1968.300136}}.
+
+\bibitem{pythonTkinter}
+{Python Software Foundation}.
+\newblock tkinter -- python interface to tcl/tk.
+\newblock \url{https://docs.python.org/3/library/tkinter.html}.
+\newblock Dostęp: 9.11.2026.
 
 \end{thebibliography}

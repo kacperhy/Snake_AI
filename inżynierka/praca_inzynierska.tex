@@ -12,6 +12,9 @@
 
 \usepackage{weiiszablon}
 \usepackage{amssymb}
+\usepackage{array}
+% kolumna tabeli wyrównana do lewej (bez rozciągania odstępów), np. L{3cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 \author{Kacper Hyliński}
 
@@ -32,7 +35,7 @@
 
 
 %%% promotor
-\supervisor{dr hab. inż. Roman Zajdel prof. PRz}
+\supervisor{dr hab. inż. Roman Zajdel, prof. PRz}
 %% przykład: dr hab. inż. Józef Nowak, prof. PRz
 
 %%% promotor ze stopniami naukowymi po angielsku
@@ -64,6 +67,7 @@
 \input{rozdzialy/03-przeglad}
 \input{rozdzialy/04-projekt}
 \input{rozdzialy/05-implementacja}
+\input{rozdzialy/06-wyniki}
 \input{rozdzialy/07-podsumowanie}
 
 
@@ -71,7 +75,7 @@
 \clearpage
 
 \addcontentsline{toc}{section}{Literatura}
-\bibliographystyle{unsrt}
+\bibliographystyle{unsrturl}
 \bibliography{literatura}
 
 \clearpage

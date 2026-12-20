@@ -1,9 +1,199 @@
 % !TEX root = ../praca_inzynierska.tex
-\section{Przegląd algorytmów i bibliotek}
+\section{Przegląd algorytmów i~bibliotek}
 \label{sec:przeglad}
 
+W~rozdziale~\ref{sec:rl-gry} przedstawiono podstawy uczenia ze wzmocnieniem oraz równania Bellmana, na których opierają się omawiane dalej metody. W~niniejszym rozdziale dokonano przeglądu algorytmów stosowanych do budowania strategii agentów w~grach. Omówiono kolejno algorytmy tablicowe, głębokie algorytmy oparte na funkcji wartości, metody gradientu strategii oraz klasyczne metody przeszukiwania, które nie wymagają uczenia. Następnie przedstawiono biblioteki programistyczne wspierające uczenie ze wzmocnieniem, a~rozdział zakończono porównaniem metod i~uzasadnieniem wyboru rozwiązania zastosowanego w~pracy.
+
 \subsection{Algorytmy tablicowe}
-\subsection{Głębokie algorytmy oparte na wartości}
+\label{subsec:tablicowe}
+
+Najprostsze metody uczenia ze wzmocnieniem przechowują wartość funkcji $Q$ dla każdej pary stanu i~akcji w~tablicy o~wymiarach $|\mathcal{S}| \times |\mathcal{A}|$. Wartości te są stopniowo poprawiane na podstawie doświadczeń zbieranych przez agenta, bez znajomości funkcji przejścia $P$ i~nagród $R$ występujących w~równaniu~\eqref{eq:bellman-opt}.
+
+\subsubsection{Q-learning}
+
+Algorytm Q-learning, zaproponowany przez Watkinsa~\cite{watkins1992}, po każdym przejściu $(s_t, a_t, r_{t+1}, s_{t+1})$ aktualizuje wartość wykonanej akcji zgodnie ze wzorem~\eqref{eq:qlearning}:
+\begin{equation}
+	Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a' \in \mathcal{A}} Q(s_{t+1}, a') - Q(s_t, a_t) \right],
+	\label{eq:qlearning}
+\end{equation}
+gdzie $\alpha \in (0, 1]$~-- współczynnik uczenia. Wyrażenie w~nawiasie kwadratowym jest różnicą między nową oceną wartości akcji, opartą na otrzymanej nagrodzie i~najlepszej akcji w~następnym stanie, a~oceną dotychczasową. Wartość $Q$ jest więc przesuwana w~kierunku prawej strony równania optymalności~\eqref{eq:bellman-opt}, przy czym w~miejsce wartości oczekiwanej występuje pojedyncza zaobserwowana próbka.
+
+Istotną cechą wzoru~\eqref{eq:qlearning} jest użycie maksimum po akcjach w~następnym stanie. Q-learning uczy się zatem wartości strategii zachłannej niezależnie od tego, jaką strategią agent faktycznie się porusza. Pozwala to zbierać doświadczenia strategią z~elementem losowości, np.\ strategią $\varepsilon$-zachłanną, w~której z~prawdopodobieństwem $\varepsilon$ wybierana jest akcja losowa, a~w~pozostałych przypadkach akcja o~największej wartości $Q$. Watkins i~Dayan wykazali, że przy odpowiednio malejącym współczynniku uczenia i~nieskończenie wielu odwiedzinach każdej pary stanu i~akcji algorytm jest zbieżny do optymalnej funkcji $Q^*$~\cite{watkins1992}.
+
+\subsubsection{SARSA}
+
+Algorytm SARSA~\cite{rummery1994} różni się od Q-learningu jedynie wartością docelową. Zamiast maksimum po akcjach wykorzystuje akcję $a_{t+1}$, którą agent rzeczywiście wybrał w~następnym stanie, co opisuje wzór~\eqref{eq:sarsa}:
+\begin{equation}
+	Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma\, Q(s_{t+1}, a_{t+1}) - Q(s_t, a_t) \right].
+	\label{eq:sarsa}
+\end{equation}
+Nazwa algorytmu pochodzi od piątki $(s_t, a_t, r_{t+1}, s_{t+1}, a_{t+1})$ potrzebnej do wykonania aktualizacji. SARSA ocenia strategię, którą agent faktycznie wykonuje, łącznie z~losowymi ruchami eksploracyjnymi. W~efekcie uczy się strategii ostrożniejszych niż Q-learning: unika stanów, w~których przypadkowy ruch prowadzi do dużej kary~\cite{sutton2018}.
+
+\subsubsection{Ograniczenia metod tablicowych}
+
+Metody tablicowe wymagają osobnego wpisu dla każdej pary stanu i~akcji. W~grze Snake, jeżeli stan opisano by pełnym obrazem planszy $10 \times 10$, na której każde pole może być puste, zajęte przez węża lub przez pożywienie, liczba możliwych stanów byłaby rzędu $3^{100}$. Tablicy o~takim rozmiarze nie da się przechować ani wypełnić w~rozsądnym czasie. Ponadto metoda tablicowa nie uogólnia wiedzy: doświadczenie zebrane w~jednym stanie nie wpływa na ocenę stanów do niego podobnych. Problem ten rozwiązuje zastąpienie tablicy funkcją aproksymującą, którą w~metodach głębokiego uczenia ze wzmocnieniem jest sieć neuronowa.
+
+\subsection{Głębokie algorytmy oparte na funkcji wartości}
+\label{subsec:glebokie}
+
+\subsubsection{Deep Q-Network}
+
+Algorytm Deep Q-Network (DQN)~\cite{mnih2015} przybliża funkcję wartości akcji siecią neuronową $Q(s, a; \bm{\theta})$ o~parametrach $\bm{\theta}$. Sieć otrzymuje na wejściu stan i~zwraca jednocześnie wartości $Q$ dla wszystkich akcji, dzięki czemu wybór najlepszej akcji wymaga jednego obliczenia sieci. Bezpośrednie połączenie Q-learningu z~siecią neuronową prowadzi jednak do niestabilnego uczenia, ponieważ kolejne przejścia są silnie ze sobą skorelowane, a~wartość docelowa zmienia się wraz z~każdą aktualizacją sieci. Autorzy algorytmu DQN wprowadzili dwa mechanizmy rozwiązujące te problemy, przedstawione na rysunku~\ref{fig:dqn}.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[>=stealth, every node/.style={font=\small, align=center},
+		blok/.style={draw, rounded corners, minimum width=3.3cm, minimum height=1.1cm}]
+		\node[blok] (srod) at (0, 0) {środowisko\\(gra Snake)};
+		\node[blok] (agent) at (10, 0) {sieć główna\\$Q(s, a; \bm{\theta})$};
+		\node[blok] (bufor) at (0, -3.2) {bufor\\doświadczeń $\mathcal{D}$};
+		\node[blok] (doc) at (10, -3.2) {sieć docelowa\\$Q(s, a; \bm{\theta}^-)$};
+		\node[blok] (strata) at (5, -3.2) {funkcja straty\\$\mathcal{L}(\bm{\theta})$};
+		\draw[->] ([yshift=0.25cm]srod.east) -- node[above] {stan $s_t$} ([yshift=0.25cm]agent.west);
+		\draw[->] ([yshift=-0.25cm]agent.west) -- node[below] {akcja $a_t$} ([yshift=-0.25cm]srod.east);
+		\draw[->] (srod) -- node[left] {przejście\\$(s_t, a_t, r_{t+1}, s_{t+1})$} (bufor);
+		\draw[->] (bufor) -- node[below] {losowa\\partia} (strata);
+		\draw[->] (doc) -- node[below] {wartość\\docelowa} (strata);
+		\draw[->] (strata.north) |- node[pos=0.75, above] {aktualizacja $\bm{\theta}$} (9.2, -1.6) -- ([xshift=-0.8cm]agent.south);
+		\draw[->, dashed] ([xshift=0.8cm]agent.south) -- node[right] {kopiowanie\\co $C$ kroków} ([xshift=0.8cm]doc.north);
+	\end{tikzpicture}
+	\caption{Schemat uczenia agenta w~algorytmie DQN. Źródło: opracowanie własne na podstawie~\cite{mnih2015}}
+	\label{fig:dqn}
+\end{figure}
+
+Pierwszym mechanizmem jest bufor doświadczeń $\mathcal{D}$, w~którym przechowywane są przejścia $(s_t, a_t, r_{t+1}, s_{t+1})$ z~ostatnich epizodów. Sieć uczy się na partiach przejść losowanych z~bufora, a~nie na przejściach w~kolejności ich wystąpienia. Usuwa to korelację między kolejnymi próbkami i~pozwala wielokrotnie wykorzystać każde doświadczenie. Drugim mechanizmem jest sieć docelowa o~parametrach $\bm{\theta}^-$, będąca kopią sieci głównej aktualizowaną co $C$ kroków. Sieć docelowa wyznacza wartości, do których przybliżana jest sieć główna, dzięki czemu cel uczenia pozostaje stały przez wiele kolejnych aktualizacji. Sieć główna jest uczona przez minimalizację funkcji straty~\eqref{eq:strata-dqn}~\cite{mnih2015}:
+\begin{equation}
+	\mathcal{L}(\bm{\theta}) = \mathbb{E}_{(s, a, r, s') \sim \mathcal{D}} \left[ \left( r + \gamma \max_{a' \in \mathcal{A}} Q(s', a'; \bm{\theta}^-) - Q(s, a; \bm{\theta}) \right)^2 \right].
+	\label{eq:strata-dqn}
+\end{equation}
+Wyrażenie w~nawiasie we wzorze~\eqref{eq:strata-dqn} odpowiada różnicy z~reguły Q-learningu~\eqref{eq:qlearning}, przy czym wartość docelową wyznacza sieć docelowa. W~oryginalnej pracy błąd ten był dodatkowo ograniczany do przedziału $[-1, 1]$, co odpowiada zastąpieniu błędu kwadratowego funkcją straty Hubera, mniej wrażliwą na pojedyncze duże błędy~\cite{mnih2015}.
+
+\subsubsection{Double DQN}
+
+Maksimum we wzorze~\eqref{eq:strata-dqn} służy jednocześnie do wyboru najlepszej akcji i~do oceny jej wartości. Jeżeli oszacowania $Q$ są obarczone losowym błędem, maksimum wybiera akcje, których wartość została przypadkowo zawyżona, przez co algorytm systematycznie przeszacowuje wartości akcji. Van Hasselt, Guez i~Silver wykazali, że zjawisko to występuje w~algorytmie DQN i~pogarsza uzyskiwane strategie~\cite{vanhasselt2016}. Zaproponowany przez nich algorytm Double DQN rozdziela oba zadania: akcję wybiera sieć główna, a~jej wartość ocenia sieć docelowa, zgodnie ze wzorem~\eqref{eq:double-dqn}:
+\begin{equation}
+	y = r + \gamma\, Q\!\left(s', \arg\max_{a' \in \mathcal{A}} Q(s', a'; \bm{\theta}); \bm{\theta}^-\right),
+	\label{eq:double-dqn}
+\end{equation}
+gdzie $y$~-- wartość docelowa, zastępująca wyrażenie $r + \gamma \max_{a'} Q(s', a'; \bm{\theta}^-)$ we wzorze~\eqref{eq:strata-dqn}. Zmiana ta nie wymaga dodatkowej sieci ani dodatkowych obliczeń, ponieważ obie sieci są już dostępne w~algorytmie DQN, a~według autorów prowadzi do dokładniejszych oszacowań wartości i~lepszych wyników w~większości gier Atari~\cite{vanhasselt2016}.
+
+\subsubsection{Dalsze rozszerzenia algorytmu DQN}
+
+Po opublikowaniu algorytmu DQN zaproponowano wiele jego ulepszeń, z~których każde rozwiązuje inny problem. Priorytetowy bufor doświadczeń~\cite{schaul2016} losuje częściej te przejścia, dla których błąd sieci jest największy, zamiast losować wszystkie przejścia z~jednakowym prawdopodobieństwem. Według autorów algorytm DQN z~takim buforem osiągnął lepsze wyniki niż z~buforem o~równomiernym losowaniu w~41~z~49~gier Atari~\cite{schaul2016}.
+
+Architektura z~rozdzielonymi strumieniami~\cite{wang2016dueling} dzieli końcową część sieci na dwie gałęzie. Jedna szacuje wartość stanu $V(s)$, a~druga przewagę $A(s, a)$ każdej akcji nad pozostałymi. Wartość akcji wyznacza się z~obu gałęzi według wzoru~\eqref{eq:dueling}:
+\begin{equation}
+	Q(s, a) = V(s) + A(s, a) - \frac{1}{|\mathcal{A}|} \sum_{a' \in \mathcal{A}} A(s, a').
+	\label{eq:dueling}
+\end{equation}
+Odjęcie średniej przewagi we wzorze~\eqref{eq:dueling} sprawia, że podział wartości między obie gałęzie jest jednoznaczny. Rozwiązanie to jest korzystne w~stanach, w~których wybór akcji nie ma większego znaczenia, ponieważ sieć może wtedy uczyć się wartości stanu niezależnie od akcji.
+
+Algorytm Rainbow~\cite{hessel2018} łączy w~jednym agencie sześć rozszerzeń algorytmu DQN, w~tym Double DQN, priorytetowy bufor doświadczeń i~architekturę z~rozdzielonymi strumieniami. W~grach Atari osiągnął medianę wyniku znormalizowanego względem człowieka równą 223\%, wyraźnie wyższą niż każde z~rozszerzeń zastosowane osobno~\cite{hessel2018}. Sieć rekurencyjna DRQN~\cite{hausknecht2015} zastępuje jedną z~warstw sieci warstwą pamięci LSTM, co pozwala uwzględniać historię obserwacji w~zadaniach, w~których pojedyncza obserwacja nie opisuje w~pełni stanu środowiska. Wariant algorytmu SARSA wykorzystujący sieć neuronową i~bufor doświadczeń przedstawiono w~pracy~\cite{zhao2016}.
+
+Najlepsze wyniki w~grach Atari osiągają rozproszone wersje algorytmu DQN. W~architekturze Ape-X~\cite{horgan2018} wielu aktorów gra równolegle we własnych kopiach środowiska i~zapisuje doświadczenia do wspólnego bufora priorytetowego, z~którego korzysta jeden uczeń. Algorytm R2D2~\cite{kapturowski2019} łączy to podejście z~siecią rekurencyjną, a~Agent57~\cite{badia2020} jako pierwszy przewyższył wynik człowieka we wszystkich 57~grach Atari. Metody te wymagają jednak setek równolegle działających środowisk i~znacznej mocy obliczeniowej.
+
 \subsection{Metody gradientu strategii}
+\label{subsec:gradient-strategii}
+
+Algorytmy omówione w~podrozdziale~\ref{subsec:glebokie} uczą się funkcji wartości, a~strategia wynika z~niej pośrednio, przez wybór akcji o~największej wartości. Metody gradientu strategii uczą się natomiast bezpośrednio strategii $\pi_{\bm{\theta}}(a \mid s)$, opisanej siecią neuronową zwracającą prawdopodobieństwa wyboru poszczególnych akcji. Parametry sieci są zmieniane w~kierunku zwiększającym oczekiwany zwrot $J(\bm{\theta})$.
+
+Najprostszym algorytmem tej grupy jest REINFORCE~\cite{williams1992}, który po zakończeniu epizodu aktualizuje parametry strategii zgodnie ze wzorem~\eqref{eq:reinforce}:
+\begin{equation}
+	\bm{\theta} \leftarrow \bm{\theta} + \alpha\, G_t \nabla_{\bm{\theta}} \ln \pi_{\bm{\theta}}(a_t \mid s_t).
+	\label{eq:reinforce}
+\end{equation}
+Zgodnie ze wzorem~\eqref{eq:reinforce} prawdopodobieństwo akcji, po których uzyskano wysoki zwrot $G_t$ określony wzorem~\eqref{eq:zwrot}, jest zwiększane, a~akcji prowadzących do niskiego zwrotu zmniejszane. Wadą tej metody jest duża wariancja oszacowania gradientu, ponieważ zwrot pojedynczego epizodu silnie zależy od losowych zdarzeń~\cite{sutton2018}.
+
+Wariancję tę zmniejszają metody aktora i~krytyka, w~których obok strategii (aktora) uczona jest funkcja wartości (krytyk) oceniająca wybrane akcje. Algorytm A3C~\cite{mnih2016} wykorzystuje wielu aktorów działających równolegle w~osobnych kopiach środowiska. Równoległe zbieranie doświadczeń stabilizuje uczenie i~pozwala zrezygnować z~bufora doświadczeń. Algorytm PPO~\cite{schulman2017} ogranicza z~kolei zmianę strategii w~pojedynczej aktualizacji, maksymalizując funkcję celu~\eqref{eq:ppo}:
+\begin{equation}
+	L(\bm{\theta}) = \mathbb{E}_t \left[ \min\!\left( \rho_t(\bm{\theta})\, \hat{A}_t,\; \mathrm{clip}\!\left(\rho_t(\bm{\theta}), 1 - \kappa, 1 + \kappa\right) \hat{A}_t \right) \right],
+	\label{eq:ppo}
+\end{equation}
+gdzie: $\rho_t(\bm{\theta}) = \pi_{\bm{\theta}}(a_t \mid s_t) / \pi_{\bm{\theta}_{\mathrm{stare}}}(a_t \mid s_t)$~-- stosunek prawdopodobieństw akcji w~nowej i~poprzedniej strategii, $\hat{A}_t$~-- oszacowanie przewagi akcji, $\kappa$~-- dopuszczalna względna zmiana strategii (w~pracy~\cite{schulman2017} przyjmowana jako 0{,}2). Obcięcie stosunku $\rho_t$ we wzorze~\eqref{eq:ppo} sprawia, że zbyt duże zmiany strategii nie przynoszą korzyści w~funkcji celu, dzięki czemu na tych samych danych można wykonać kilka kolejnych kroków optymalizacji. Algorytm PPO jest prosty w~implementacji i~obecnie należy do najczęściej stosowanych algorytmów uczenia ze wzmocnieniem.
+
+Metody gradientu strategii dobrze radzą sobie z~ciągłymi przestrzeniami akcji, np. w~sterowaniu robotami. Uczą się jednak na doświadczeniach zebranych bieżącą strategią, które po aktualizacji przestają być przydatne. Wymagają więc zwykle większej liczby interakcji ze środowiskiem niż metody korzystające z~bufora doświadczeń.
+
+\subsection{Klasyczne metody przeszukiwania}
+\label{subsec:przeszukiwanie}
+
+Gry o~znanych i~deterministycznych regułach można rozgrywać bez uczenia, wyznaczając kolejne ruchy algorytmami przeszukiwania grafu. W~grze Snake planszę traktuje się jako graf, którego wierzchołkami są pola, a~krawędzie łączą pola sąsiednie. Najczęściej stosowanym algorytmem wyznaczania najkrótszej ścieżki jest A*~\cite{hart1968}. Dla każdego rozpatrywanego wierzchołka $n$ algorytm wyznacza wartość funkcji oceny~\eqref{eq:astar}:
+\begin{equation}
+	f(n) = g(n) + h(n),
+	\label{eq:astar}
+\end{equation}
+gdzie: $g(n)$~-- długość najkrótszej znalezionej dotąd ścieżki od startu do wierzchołka $n$, $h(n)$~-- heurystyczne oszacowanie odległości z $n$ do celu. W~kolejnych krokach rozwijany jest wierzchołek o~najmniejszej wartości $f(n)$. Jeżeli heurystyka nigdy nie przeszacowuje rzeczywistej odległości, algorytm znajduje ścieżkę najkrótszą~\cite{hart1968}. Na planszy, po której można poruszać się tylko w~czterech kierunkach, warunek ten spełnia odległość Manhattan, określona wzorem~\eqref{eq:manhattan}:
+\begin{equation}
+	h(n) = |x_n - x_c| + |y_n - y_c|,
+	\label{eq:manhattan}
+\end{equation}
+gdzie $(x_n, y_n)$ i $(x_c, y_c)$~-- współrzędne pola $n$ oraz pola z~pożywieniem.
+
+Strategia polegająca na podążaniu najkrótszą ścieżką do pożywienia nie gwarantuje jednak wygranej. Gdy wąż jest długi, najkrótsza droga może zaprowadzić go w~obszar zamknięty jego własnym ciałem, z~którego nie ma wyjścia. Pewną metodą ukończenia gry jest poruszanie się po cyklu Hamiltona, czyli zamkniętej trasie przechodzącej dokładnie raz przez każde pole planszy. Wąż poruszający się po takim cyklu nigdy nie zderzy się z~własnym ciałem i~ostatecznie wypełni całą planszę, ale potrzebuje do tego bardzo wielu ruchów. Związek gry Snake z~cyklami Hamiltona na grafach siatkowych podkreślają również autorzy pracy~\cite{du2022alphasnake}. W~niniejszej pracy oba podejścia połączono: algorytm A* wyszukuje skróty do pożywienia, a~cykl Hamiltona zapewnia bezpieczny powrót. Agent ten służy jako punkt odniesienia dla agenta uczącego się, a~jego implementację opisano w~rozdziale~\ref{sec:implementacja}.
+
 \subsection{Biblioteki uczenia ze wzmocnieniem}
-\subsection{Uzasadnienie wyboru rozwiązania}
+\label{subsec:biblioteki}
+
+Implementacja algorytmów uczenia ze wzmocnieniem jest zwykle oparta na bibliotekach programistycznych języka Python, które można podzielić na trzy grupy. Pierwszą stanowią biblioteki obliczeń na tensorach z~automatycznym różniczkowaniem, służące do budowy i~uczenia sieci neuronowych. Drugą grupę tworzą biblioteki definiujące jednolity sposób komunikacji agenta ze środowiskiem, a~trzecią biblioteki zawierające gotowe implementacje algorytmów. Najważniejsze biblioteki zestawiono w~tabeli~\ref{tab:biblioteki}.
+
+\begin{table}[ht]
+	\caption{Wybrane biblioteki wspierające uczenie ze wzmocnieniem}
+	\centering
+	\begin{tabular}{|L{2.9cm}|L{3.6cm}|L{7.6cm}|}
+		\hline
+		Biblioteka & Rodzaj & Charakterystyka \\
+		\hline
+		PyTorch~\cite{paszke2019} & obliczenia na tensorach & budowa i~uczenie sieci neuronowych, automatyczne różniczkowanie, obliczenia na kartach graficznych \\
+		\hline
+		Gymnasium~\cite{towers2024} & interfejs środowisk & jednolity interfejs komunikacji agenta ze środowiskiem, zbiór gotowych środowisk testowych, następca biblioteki OpenAI Gym \\
+		\hline
+		Stable-Baselines3~\cite{raffin2021} & gotowe algorytmy & sprawdzone implementacje m.in. algorytmów DQN, A2C i~PPO oparte na bibliotece PyTorch, z~jednolitym interfejsem \\
+		\hline
+		RLlib~\cite{liang2018} & gotowe algorytmy & algorytmy przystosowane do obliczeń rozproszonych na wielu maszynach \\
+		\hline
+		CleanRL~\cite{huang2022} & gotowe algorytmy & każdy algorytm w~jednym samodzielnym pliku, co ułatwia analizę i~modyfikację kodu \\
+		\hline
+	\end{tabular}
+	\label{tab:biblioteki}
+\end{table}
+
+Biblioteka PyTorch~\cite{paszke2019} umożliwia definiowanie sieci neuronowych jako klas języka Python i~automatycznie wyznacza gradienty funkcji straty względem parametrów sieci. Te same obliczenia mogą być wykonywane na procesorze lub na karcie graficznej. Gymnasium~\cite{towers2024} określa standardowy sposób komunikacji agenta ze środowiskiem: środowisko udostępnia metody rozpoczęcia epizodu oraz wykonania akcji, zwracającą nowy stan, nagrodę i~informację o~zakończeniu epizodu. Dzięki temu ten sam algorytm można zastosować do różnych środowisk.
+
+Stable-Baselines3~\cite{raffin2021} zawiera implementacje algorytmów porównane z~implementacjami wzorcowymi i~pokryte testami automatycznymi, a~jednolity interfejs pozwala łatwo trenować i~porównywać różne algorytmy. RLlib~\cite{liang2018} jest przeznaczony do uczenia na wielu maszynach jednocześnie, natomiast CleanRL~\cite{huang2022} umieszcza całą implementację każdego wariantu algorytmu w~jednym pliku. Takie podejście zmniejsza liczbę wierszy kodu i~ułatwia zrozumienie wszystkich szczegółów implementacji, które istotnie wpływają na uzyskiwane wyniki.
+
+\subsection{Porównanie metod i~uzasadnienie wyboru rozwiązania}
+\label{subsec:uzasadnienie}
+
+Najważniejsze cechy omówionych metod zestawiono w~tabeli~\ref{tab:porownanie-algorytmow}.
+
+\begin{table}[ht]
+	\caption{Porównanie metod budowania strategii agenta gry}
+	\centering
+	\begin{tabular}{|L{2.8cm}|L{3.2cm}|L{2.5cm}|L{2.4cm}|L{3.2cm}|}
+		\hline
+		Metoda & Czego się uczy & Bufor doświadczeń & Wymagania obliczeniowe & Ograniczenia \\
+		\hline
+		Q-learning, SARSA & tablicy wartości $Q$ & nie & małe & tylko małe przestrzenie stanów \\
+		\hline
+		DQN, Double DQN & sieci przybliżającej $Q$ & tak & umiarkowane & tylko dyskretne akcje \\
+		\hline
+		Rainbow & sieci przybliżającej $Q$ & tak (priorytetowy) & umiarkowane & złożona implementacja \\
+		\hline
+		Ape-X, R2D2, Agent57 & sieci przybliżającej $Q$ & tak (rozproszony) & bardzo duże & setki równoległych środowisk \\
+		\hline
+		REINFORCE, A3C, PPO & strategii $\pi_{\bm{\theta}}$ & nie & umiarkowane & więcej interakcji ze środowiskiem \\
+		\hline
+		A* z~cyklem Hamiltona & nie uczy się & nie dotyczy & małe & wymaga pełnej znajomości reguł gry \\
+		\hline
+	\end{tabular}
+	\label{tab:porownanie-algorytmow}
+\end{table}
+
+Na podstawie przeglądu jako podstawę rozwiązania wybrano algorytm DQN w~wariancie Double DQN. O~wyborze zdecydowały następujące czynniki:
+\begin{enumerate}
+	\item Gra Snake ma dyskretną przestrzeń akcji złożoną z~trzech ruchów, dla której naturalnym podejściem są metody oparte na funkcji wartości. Sieć zwraca wartości wszystkich akcji w~jednym obliczeniu, a~wybór akcji sprowadza się do wskazania największej z~nich.
+	\item Bufor doświadczeń pozwala wielokrotnie wykorzystać każdą rozegraną grę, co ma znaczenie przy uczeniu na pojedynczym komputerze osobistym. Metody rozproszone, takie jak Ape-X czy Agent57, wymagają zasobów niedostępnych w~warunkach tej pracy.
+	\item Double DQN usuwa przeszacowanie wartości akcji bez dodatkowych kosztów obliczeniowych, dlatego zastosowano go zamiast podstawowego algorytmu DQN. Bardziej złożone rozszerzenia, wchodzące w~skład algorytmu Rainbow, mogą stanowić kierunek dalszego rozwoju rozwiązania.
+	\item Agent A* z~cyklem Hamiltona wymaga zaprogramowania wiedzy o~grze, podczas gdy agent DQN uczy się wyłącznie na podstawie nagród. Zestawienie obu podejść pozwala ocenić możliwości i~ograniczenia strategii wyuczonej.
+\end{enumerate}
+
+Algorytm zaimplementowano samodzielnie z~wykorzystaniem biblioteki PyTorch, bez korzystania z~gotowych implementacji, takich jak Stable-Baselines3. Własna implementacja pozwoliła dostosować sposób uczenia do sprzętu, m.in. przez przechowywanie bufora doświadczeń bezpośrednio w~pamięci karty graficznej i~obliczanie decyzji dla wielu równolegle rozgrywanych gier jednym wywołaniem sieci. Umożliwiła także połączenie procesu uczenia z~interfejsem graficznym, w~którym przebieg treningu można obserwować na bieżąco. Nie bez znaczenia był również cel dydaktyczny pracy: samodzielna implementacja wymaga zrozumienia każdego elementu algorytmu, który w~gotowych bibliotekach jest ukryty przed użytkownikiem.

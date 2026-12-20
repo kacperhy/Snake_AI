@@ -1,81 +1,81 @@
 % !TEX root = ../praca_inzynierska.tex
-\section{Uczenie ze wzmocnieniem w grach komputerowych}
+\section{Uczenie ze wzmocnieniem w~grach komputerowych}
 \label{sec:rl-gry}
 
 \subsection{Podstawy uczenia ze wzmocnieniem}
 \label{subsec:podstawy-rl}
 
-Uczenie ze wzmocnieniem jest dziedziną uczenia maszynowego, w której agent uczy się podejmować sekwencje decyzji na podstawie interakcji ze środowiskiem \cite{sutton2018}. W odróżnieniu od uczenia nadzorowanego agent nie otrzymuje przykładów poprawnych odpowiedzi. Jedyną informacją zwrotną jest skalarna nagroda, którą środowisko przekazuje po każdej wykonanej akcji. Celem agenta jest takie dobieranie akcji, aby suma nagród uzyskanych w długim horyzoncie czasowym była jak największa.
+Uczenie ze wzmocnieniem jest dziedziną uczenia maszynowego, w~której agent uczy się podejmować sekwencje decyzji na podstawie interakcji ze środowiskiem~\cite{sutton2018}. W~odróżnieniu od uczenia nadzorowanego agent nie otrzymuje przykładów poprawnych odpowiedzi. Jedyną informacją zwrotną jest skalarna nagroda, którą środowisko przekazuje po każdej wykonanej akcji. Celem agenta jest takie dobieranie akcji, aby suma nagród uzyskanych w~długim horyzoncie czasowym była jak największa.
 
-Interakcja przebiega w dyskretnych krokach czasowych $t = 0, 1, 2, \ldots$ W każdym kroku agent obserwuje stan środowiska $s_t$, wybiera akcję $a_t$, a środowisko odpowiada nagrodą $r_{t+1}$ oraz nowym stanem $s_{t+1}$. Schemat ten powtarza się aż do osiągnięcia stanu terminalnego, który kończy epizod.
+Interakcja przebiega w~dyskretnych krokach czasowych $t = 0, 1, 2, \ldots$ W~każdym kroku agent obserwuje stan środowiska $s_t$, wybiera akcję $a_t$, a~środowisko odpowiada nagrodą $r_{t+1}$ oraz nowym stanem $s_{t+1}$. Schemat ten powtarza się aż do osiągnięcia stanu terminalnego, który kończy epizod.
 
 \subsubsection{Proces decyzyjny Markowa}
 
-Formalnym modelem środowiska w uczeniu ze wzmocnieniem jest proces decyzyjny Markowa (ang. \emph{Markov decision process}, MDP). Zgodnie ze wzorem \eqref{eq:mdp} opisuje go krotka pięciu elementów \cite{sutton2018}:
+Formalnym modelem środowiska w~uczeniu ze wzmocnieniem jest proces decyzyjny Markowa. Zgodnie ze wzorem~\eqref{eq:mdp} opisuje go krotka pięciu elementów~\cite{sutton2018}:
 \begin{equation}
 	\mathcal{M} = (\mathcal{S}, \mathcal{A}, P, R, \gamma),
 	\label{eq:mdp}
 \end{equation}
-gdzie: $\mathcal{S}$ -- zbiór stanów, $\mathcal{A}$ -- zbiór akcji, $P(s' \mid s, a)$ -- prawdopodobieństwo przejścia do stanu $s'$ po wykonaniu akcji $a$ w stanie $s$, $R(s, a)$ -- oczekiwana nagroda za wykonanie akcji $a$ w stanie $s$, $\gamma \in [0, 1)$ -- współczynnik dyskontowania.
+gdzie: $\mathcal{S}$~-- zbiór stanów, $\mathcal{A}$~-- zbiór akcji, $P(s' \mid s, a)$~-- prawdopodobieństwo przejścia do stanu $s'$ po wykonaniu akcji $a$ w~stanie $s$, $R(s, a)$~-- oczekiwana nagroda za wykonanie akcji $a$ w~stanie $s$, $\gamma \in [0, 1)$~-- współczynnik dyskontowania.
 
-Nazwa procesu pochodzi od własności Markowa: następny stan zależy wyłącznie od stanu bieżącego i wybranej akcji, a nie od całej wcześniejszej historii. W praktyce oznacza to, że stan musi zawierać wszystkie informacje potrzebne do podjęcia decyzji.
+Nazwa procesu pochodzi od własności Markowa: następny stan zależy wyłącznie od stanu bieżącego i~wybranej akcji, a~nie od całej wcześniejszej historii. W~praktyce oznacza to, że stan musi zawierać wszystkie informacje potrzebne do podjęcia decyzji.
 
-W grze Snake rozważanej w niniejszej pracy elementy krotki \eqref{eq:mdp} mają następującą interpretację:
+W~grze Snake rozważanej w~niniejszej pracy elementy krotki~\eqref{eq:mdp} mają następującą interpretację:
 \begin{itemize}
-	\item stan $s_t$ to wektor 11 cech binarnych opisujących zagrożenia wokół głowy węża, kierunek ruchu i położenie jedzenia (szczegóły w rozdziale \ref{sec:projekt}),
+	\item stan $s_t$ to wektor 11~cech binarnych opisujących zagrożenia wokół głowy węża, kierunek ruchu i~położenie jedzenia (szczegóły w~rozdziale~\ref{sec:projekt}),
 	\item zbiór akcji $\mathcal{A} = \{\text{prosto}, \text{w prawo}, \text{w lewo}\}$ zawiera skręty względem bieżącego kierunku ruchu,
 	\item nagroda wynosi $+10$ za zjedzenie pożywienia, $-10$ za kolizję oraz $\pm 0{,}1$ za zbliżenie się do pożywienia lub oddalenie od niego,
-	\item epizod kończy się kolizją ze ścianą lub z ciałem węża.
+	\item epizod kończy się kolizją ze ścianą lub z~ciałem węża.
 \end{itemize}
 
-\subsubsection{Zwrot i współczynnik dyskontowania}
+\subsubsection{Zwrot i~współczynnik dyskontowania}
 
-Miarą jakości zachowania agenta od chwili $t$ jest zwrot (ang. \emph{return}), czyli zdyskontowana suma przyszłych nagród, określona wzorem \eqref{eq:zwrot}:
+Miarą jakości zachowania agenta od chwili $t$ jest zwrot, czyli zdyskontowana suma przyszłych nagród, określona wzorem~\eqref{eq:zwrot}:
 \begin{equation}
 	G_t = r_{t+1} + \gamma r_{t+2} + \gamma^2 r_{t+3} + \ldots = \sum_{k=0}^{\infty} \gamma^k r_{t+k+1}.
 	\label{eq:zwrot}
 \end{equation}
 
-Występujący we wzorze \eqref{eq:zwrot} współczynnik $\gamma$ określa, jak bardzo agent ceni nagrody odległe w czasie. Przykładowo nagroda $+10$ otrzymana za 50 kroków jest dziś warta $10 \cdot 0{,}99^{50} \approx 6{,}05$ przy $\gamma = 0{,}99$, ale zaledwie $10 \cdot 0{,}9^{50} \approx 0{,}05$ przy $\gamma = 0{,}9$. Wartość bliska jedności sprzyja więc planowaniu długoterminowemu, co w grze Snake ma znaczenie, ponieważ droga do pożywienia często wymaga wielu ruchów.
+Występujący we wzorze~\eqref{eq:zwrot} współczynnik $\gamma$ określa, jak bardzo agent ceni nagrody odległe w~czasie. Przykładowo nagroda $+10$ otrzymana za 50~kroków jest dziś warta $10 \cdot 0{,}99^{50} \approx 6{,}05$ przy $\gamma = 0{,}99$, ale zaledwie $10 \cdot 0{,}9^{50} \approx 0{,}05$ przy $\gamma = 0{,}9$. Wartość bliska jedności sprzyja więc planowaniu długoterminowemu, co w~grze Snake ma znaczenie, ponieważ droga do pożywienia często wymaga wielu ruchów.
 
-\subsubsection{Strategia i funkcje wartości}
+\subsubsection{Strategia i~funkcje wartości}
 
-Sposób postępowania agenta opisuje strategia (polityka) $\pi$, która każdemu stanowi przyporządkowuje akcję $a = \pi(s)$ lub rozkład prawdopodobieństwa akcji $\pi(a \mid s)$. Do oceny strategii służą funkcje wartości \cite{sutton2018}. Funkcja wartości stanu, dana wzorem \eqref{eq:v}, określa oczekiwany zwrot przy rozpoczęciu w stanie $s$ i dalszym postępowaniu zgodnie ze strategią $\pi$:
+Sposób postępowania agenta opisuje strategia (polityka) $\pi$, która każdemu stanowi przyporządkowuje akcję $a = \pi(s)$ lub rozkład prawdopodobieństwa akcji $\pi(a \mid s)$. Do oceny strategii służą funkcje wartości~\cite{sutton2018}. Funkcja wartości stanu, dana wzorem~\eqref{eq:v}, określa oczekiwany zwrot przy rozpoczęciu w~stanie $s$ i~dalszym postępowaniu zgodnie ze strategią $\pi$:
 \begin{equation}
 	V^{\pi}(s) = \mathbb{E}_{\pi}\left[ G_t \mid s_t = s \right].
 	\label{eq:v}
 \end{equation}
 
-W algorytmach opisanych w dalszej części pracy kluczowa jest funkcja wartości akcji, zwana funkcją $Q$. Wzór \eqref{eq:q} określa ją jako oczekiwany zwrot po wykonaniu akcji $a$ w stanie $s$ i dalszym postępowaniu zgodnie z $\pi$:
+W~algorytmach opisanych w~dalszej części pracy kluczowa jest funkcja wartości akcji, zwana funkcją $Q$. Wzór~\eqref{eq:q} określa ją jako oczekiwany zwrot po wykonaniu akcji $a$ w~stanie $s$ i~dalszym postępowaniu zgodnie z $\pi$:
 \begin{equation}
 	Q^{\pi}(s, a) = \mathbb{E}_{\pi}\left[ G_t \mid s_t = s, a_t = a \right].
 	\label{eq:q}
 \end{equation}
 
-Funkcja \eqref{eq:q} ma bezpośrednie znaczenie praktyczne: znając jej wartości dla wszystkich akcji w danym stanie, agent może wybrać akcję najlepszą bez znajomości modelu środowiska.
+Funkcja~\eqref{eq:q} ma bezpośrednie znaczenie praktyczne: znając jej wartości dla wszystkich akcji w~danym stanie, agent może wybrać akcję najlepszą bez znajomości modelu środowiska.
 
 \subsubsection{Równania Bellmana}
 
-Ze wzoru \eqref{eq:zwrot} wynika rekurencyjna zależność $G_t = r_{t+1} + \gamma G_{t+1}$. Po podstawieniu jej do definicji \eqref{eq:q} otrzymuje się równanie Bellmana \eqref{eq:bellman} \cite{sutton2018}:
+Ze wzoru~\eqref{eq:zwrot} wynika rekurencyjna zależność $G_t = r_{t+1} + \gamma G_{t+1}$. Po podstawieniu jej do definicji~\eqref{eq:q} otrzymuje się równanie Bellmana~\eqref{eq:bellman}~\cite{sutton2018}:
 \begin{equation}
 	Q^{\pi}(s, a) = \mathbb{E}_{\pi}\left[ r_{t+1} + \gamma\, Q^{\pi}(s_{t+1}, a_{t+1}) \mid s_t = s, a_t = a \right].
 	\label{eq:bellman}
 \end{equation}
-Zgodnie z równaniem \eqref{eq:bellman} wartość akcji jest sumą natychmiastowej nagrody i zdyskontowanej wartości sytuacji, do której ta akcja prowadzi.
+Zgodnie z~równaniem~\eqref{eq:bellman} wartość akcji jest sumą natychmiastowej nagrody i~zdyskontowanej wartości sytuacji, do której ta akcja prowadzi.
 
-Strategia optymalna $\pi^*$ to taka, która w każdym stanie zapewnia największy oczekiwany zwrot. Odpowiadająca jej optymalna funkcja wartości akcji $Q^*$ spełnia równanie optymalności Bellmana \eqref{eq:bellman-opt}:
+Strategia optymalna $\pi^*$ to taka, która w~każdym stanie zapewnia największy oczekiwany zwrot. Odpowiadająca jej optymalna funkcja wartości akcji $Q^*$ spełnia równanie optymalności Bellmana~\eqref{eq:bellman-opt}:
 \begin{equation}
 	Q^{*}(s, a) = R(s, a) + \gamma \sum_{s' \in \mathcal{S}} P(s' \mid s, a) \max_{a' \in \mathcal{A}} Q^{*}(s', a').
 	\label{eq:bellman-opt}
 \end{equation}
 
-Gdy $Q^*$ jest znana, strategię optymalną wyznacza się według wzoru \eqref{eq:pi-opt}, wybierając w każdym stanie akcję o największej wartości:
+Gdy $Q^*$ jest znana, strategię optymalną wyznacza się według wzoru~\eqref{eq:pi-opt}, wybierając w~każdym stanie akcję o~największej wartości:
 \begin{equation}
 	\pi^{*}(s) = \arg\max_{a \in \mathcal{A}} Q^{*}(s, a).
 	\label{eq:pi-opt}
 \end{equation}
 
-Bezpośrednie rozwiązanie równania \eqref{eq:bellman-opt} wymaga znajomości funkcji przejścia $P$ i nagród $R$, które w grach zwykle nie są dane w jawnej postaci. Dlatego w praktyce stosuje się metody uczące się wartości $Q^*$ na podstawie doświadczeń zbieranych podczas interakcji ze środowiskiem. Najważniejsze z nich przedstawiono w rozdziale \ref{sec:przeglad}.
+Bezpośrednie rozwiązanie równania~\eqref{eq:bellman-opt} wymaga znajomości funkcji przejścia $P$ i~nagród $R$, które w~grach zwykle nie są dane w~jawnej postaci. Dlatego w~praktyce stosuje się metody uczące się wartości $Q^*$ na podstawie doświadczeń zbieranych podczas interakcji ze środowiskiem. Najważniejsze z~nich przedstawiono w~rozdziale~\ref{sec:przeglad}.
 \iffalse
 \subsection{Sieci neuronowe}
 \label{subsec:sieci-neuronowe}
@@ -84,7 +84,7 @@ Metody uczenia ze wzmocnieniem wykorzystywane w~praktyce, w~tym algorytm DQN~\ci
  
 \subsubsection{Model neuronu}
  
-Podstawowym elementem sieci jest sztuczny neuron, którego schemat przedstawiono na rysunku~\ref{fig:neuron}. Neuron otrzymuje $L$~sygnałów wejściowych $x_1, \ldots, x_L$, z~których każdy jest mnożony przez odpowiadającą mu wagę $w_j$. Ważone sygnały są sumowane wraz z~przesunięciem $b$ (ang.~\emph{bias}).
+Podstawowym elementem sieci jest sztuczny neuron, którego schemat przedstawiono na rysunku~\ref{fig:neuron}. Neuron otrzymuje $L$~sygnałów wejściowych $x_1, \ldots, x_L$, z~których każdy jest mnożony przez odpowiadającą mu wagę $w_j$. Ważone sygnały są sumowane wraz z~przesunięciem $b$.
  
 \begin{figure}[ht]
 	\centering
@@ -123,7 +123,7 @@ Sygnał wyjściowy neuronu powstaje przez podanie pobudzenia~\eqref{eq:pobudzeni
 
 \subsubsection{Sieć jednokierunkowa wielowarstwowa}
  
-Pojedynczy neuron realizuje jedynie proste odwzorowania. Większe możliwości daje połączenie neuronów w~warstwy, w~których wyjścia jednej warstwy stanowią wejścia następnej. Strukturę taką nazywa się siecią jednokierunkową wielowarstwową (ang.~\emph{multilayer perceptron}, MLP). Przykład sieci trójwarstwowej, w~której każdy neuron danej warstwy jest połączony ze wszystkimi neuronami warstwy następnej, przedstawiono na rysunku~\ref{fig:mlp}.
+Pojedynczy neuron realizuje jedynie proste odwzorowania. Większe możliwości daje połączenie neuronów w~warstwy, w~których wyjścia jednej warstwy stanowią wejścia następnej. Strukturę taką nazywa się siecią jednokierunkową wielowarstwową. Przykład sieci trójwarstwowej, w~której każdy neuron danej warstwy jest połączony ze wszystkimi neuronami warstwy następnej, przedstawiono na rysunku~\ref{fig:mlp}.
  
 \begin{figure}[ht]
 	\centering
@@ -166,7 +166,7 @@ Złożenie zależności~\eqref{eq:warstwa} dla trzech kolejnych warstw daje wzó
 	\label{eq:mlp}
 \end{equation}
  
-Wykazano, że sieć jednokierunkowa z~co najmniej jedną warstwą ukrytą o~nieliniowej funkcji aktywacji może z~dowolną dokładnością przybliżyć szeroką klasę funkcji ciągłych, o~ile ma wystarczającą liczbę neuronów~\cite{hornik1989}. Własność ta uzasadnia stosowanie sieci MLP do przybliżania funkcji $Q$, której postać nie jest znana.
+Wykazano, że sieć jednokierunkowa z~co najmniej jedną warstwą ukrytą o~nieliniowej funkcji aktywacji może z~dowolną dokładnością przybliżyć szeroką klasę funkcji ciągłych, o~ile ma wystarczającą liczbę neuronów~\cite{hornik1989}. Własność ta uzasadnia stosowanie sieci wielowarstwowych do przybliżania funkcji $Q$, której postać nie jest znana.
  
 \subsubsection{Funkcje aktywacji}
  
@@ -212,9 +212,9 @@ Uczenie sieci polega na takim doborze wszystkich jej wag i~przesunięć, zebrany
 	\bm{\theta} \leftarrow \bm{\theta} - \eta \, \nabla_{\bm{\theta}} \mathcal{L}(\bm{\theta}),
 	\label{eq:gradient}
 \end{equation}
-gdzie $\eta$~-- współczynnik uczenia. Gradient we wzorze~\eqref{eq:gradient} oblicza się efektywnie za pomocą algorytmu wstecznej propagacji błędu, który wyznacza pochodne straty względem parametrów kolejnych warstw, począwszy od wyjścia sieci~\cite{goodfellow2016}. W~praktyce stosuje się ulepszone warianty tej metody, takie jak optymalizator Adam, a~gradient oblicza się na podstawie niewielkich porcji danych (ang.~\emph{mini-batch}). Postać funkcji straty używanej w~algorytmie DQN omówiono w~rozdziale~\ref{sec:przeglad}, a~architekturę sieci zastosowanej w~pracy~-- w~rozdziale~\ref{sec:implementacja}.
+gdzie $\eta$~-- współczynnik uczenia. Gradient we wzorze~\eqref{eq:gradient} oblicza się efektywnie za pomocą algorytmu wstecznej propagacji błędu, który wyznacza pochodne straty względem parametrów kolejnych warstw, począwszy od wyjścia sieci~\cite{goodfellow2016}. W~praktyce stosuje się ulepszone warianty tej metody, takie jak optymalizator Adam, a~gradient oblicza się na podstawie niewielkich porcji danych. Postać funkcji straty używanej w~algorytmie DQN omówiono w~rozdziale~\ref{sec:przeglad}, a~architekturę sieci zastosowanej w~pracy~-- w~rozdziale~\ref{sec:implementacja}.
 
 \fi
 
 \subsection{Gry jako środowisko badawcze}
-\subsection{Przykłady zastosowań}
+\subsection{Przykłady zastosowań}
