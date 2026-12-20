@@ -39,6 +39,9 @@ def wczytaj(ścieżka):
         wiersze = list(csv.DictReader(f))
     kolumny = {}
     for k in wiersze[0]:
+        if k == 'powod_konca':                 # kolumna tekstowa
+            kolumny[k] = np.array([w[k] for w in wiersze])
+            continue
         kolumny[k] = np.array([float(w[k]) if w[k] != '' else np.nan for w in wiersze])
     return kolumny
 

@@ -9,16 +9,24 @@ Przykłady:
     python eksperymenty.py dqn --epizody 2000 --siatka 10 --rownolegle 16 --nazwa dqn_bazowy
 
     # ocena wytrenowanego modelu: 100 gier bez losowych ruchów
-    python eksperymenty.py test --model models/dqn_bazowy_best_10x10.pth --gry 100 --siatka 10
+    python eksperymenty.py test --model models/dqn_bazowy_bestavg_10x10.pth --gry 100 --siatka 10
 
-    # agent A* (cykl Hamiltona + skróty) na tej samej planszy
+    # agent A* (cykl Hamiltona + skróty) na tych samych 100 grach (te same ziarna)
     python eksperymenty.py astar --gry 100 --siatka 10
+
+Modele zapisywane przy treningu:
+    <nazwa>_bestavg_<n>x<n>.pth – najwyższa średnia w grach walidacyjnych
+                                  (stałe wagi, bez losowych ruchów, stałe ziarna),
+    <nazwa>_best_<n>x<n>.pth    – wagi, którymi rozegrano grę z rekordem,
+    <nazwa>_final_<n>x<n>.pth   – stan po ostatnim epizodzie.
 """
 
 import argparse
 import contextlib
+import csv
 import io
 import os
+import random
 
 import numpy as np
 
@@ -27,14 +35,59 @@ from agent import DQNAgent
 from astar import wybierz_akcję as astar_akcja
 from dziennik import Dziennik, nazwa_przebiegu, ustawienia_z_config
 from snake_game import UproszczonySnake
-from training import uruchom_epizody
+from training import uruchom_epizody, ukończone
 
-MAKS_KROKÓW = 10000
+MAKS_KROKÓW = 10000            # limit ruchów jednej gry w treningu
+MAKS_KROKÓW_OCENY = 100000     # limit ruchów jednej gry przy ocenie (A* na 20x20 potrzebuje ~37 tys.)
+ZIARNO_WALIDACJI = 10_000      # ziarna gier walidacyjnych: 10000, 10001, ...
+ZIARNO_TESTU = 20_000          # ziarna gier testowych:     20000, 20001, ...
 
 
 def parametry_gry(siatka: int) -> dict:
     b = config.ROZMIAR_BLOKU
     return dict(szerokość=siatka * b, wysokość=siatka * b, rozmiar_bloku=b)
+
+
+def _po_cichu(funkcja, *a):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return funkcja(*a)
+
+
+def gry_walidacyjne(agent, params, liczba_gier, maks_kroków=MAKS_KROKÓW):
+    """
+    Rozgrywa gry o stałych ziarnach stałymi wagami, bez losowych ruchów
+    i bez dropoutu. Stan generatora `random` jest przywracany, żeby walidacja
+    nie zmieniała przebiegu treningu.
+
+    Returns:
+        list[dict]: Po jednym słowniku na grę ('wynik', 'kroki', 'wygrana', 'powód').
+    """
+    stan_rng = random.getstate()
+    gry = []
+    for i in range(liczba_gier):
+        random.seed(ZIARNO_WALIDACJI + i)
+        gry.append(UproszczonySnake(**params))
+    random.setstate(stan_rng)
+
+    stany = [g._pobierz_stan() for g in gry]
+    kroki = [0] * liczba_gier
+    powody = [None] * liczba_gier
+    aktywne = list(range(liczba_gier))
+    while aktywne:
+        t = agent.pobierz_akcje_zachłannie(np.stack([stany[i] for i in aktywne]))
+        nadal = []
+        for i, akcja in zip(aktywne, t):
+            stany[i], _, koniec, _ = gry[i].krok(int(akcja))
+            kroki[i] += 1
+            if koniec:
+                powody[i] = gry[i].powód_końca
+            elif kroki[i] >= maks_kroków:
+                powody[i] = 'limit_kroków'
+            else:
+                nadal.append(i)
+        aktywne = nadal
+    return [{'wynik': g.wynik, 'kroki': k, 'wygrana': g.wygrana, 'powód': p}
+            for g, k, p in zip(gry, kroki, powody)]
 
 
 def trening(args):
@@ -46,18 +99,36 @@ def trening(args):
     dziennik = Dziennik(nazwa, {
         'tryb': 'trening DQN', 'siatka': args.siatka, 'epizody': args.epizody,
         'gier_rownolegle': args.rownolegle, 'urzadzenie': agent.device.type,
+        'walidacja_co': args.walidacja_co, 'gry_walidacyjne': args.gry_walidacyjne,
+        'ziarno_walidacji': ZIARNO_WALIDACJI, 'maks_krokow': MAKS_KROKÓW,
         **ustawienia_z_config()})
 
     os.makedirs(config.KATALOG_MODELI, exist_ok=True)
     plik_best = os.path.join(config.KATALOG_MODELI, f'{args.nazwa}_best_{args.siatka}x{args.siatka}.pth')
     plik_final = os.path.join(config.KATALOG_MODELI, f'{args.nazwa}_final_{args.siatka}x{args.siatka}.pth')
+    plik_bestavg = os.path.join(config.KATALOG_MODELI, f'{args.nazwa}_bestavg_{args.siatka}x{args.siatka}.pth')
+
+    # Walidacja: osobny plik CSV z jednym wierszem na każdy punkt kontrolny
+    ścieżka_wal = dziennik.ścieżka[:-4] + '_walidacja.csv'
+    plik_wal = open(ścieżka_wal, 'w', newline='', encoding='utf-8')
+    csv_wal = csv.writer(plik_wal)
+    csv_wal.writerow(['epizod', 'srednia', 'odchylenie', 'mediana', 'maks', 'wygrane', 'najlepsza_srednia'])
+    najlepsza_średnia, następna_walidacja = -1.0, args.walidacja_co
 
     najlepszy, ep = 0, 0
     while ep < args.epizody:
         n = min(args.rownolegle, args.epizody - ep)
-        doświadczenia, wyniki = uruchom_epizody(agent, params, n, MAKS_KROKÓW)
+        doświadczenia, gry = uruchom_epizody(agent, params, n, MAKS_KROKÓW)
+        gry = ukończone(gry)            # bez stop_ev wszystkie są ukończone
         for d in doświadczenia:
             agent.zapamiętaj(*d)
+        epsilon_gry = agent.epsilon
+
+        # Rekord zapisujemy przed uczeniem – dokładnie wagi, którymi grano
+        najlepszy_przed = najlepszy
+        if gry and max(g['wynik'] for g in gry) > najlepszy:
+            najlepszy = max(g['wynik'] for g in gry)
+            _po_cichu(agent.save, plik_best)
 
         straty = []
         for _ in range(min(len(doświadczenia), config.ITERACJE_UCZENIA)):
@@ -66,15 +137,25 @@ def trening(args):
                 straty.append(s)
         średnia_strata = float(np.mean(straty)) if straty else None
 
-        for w in wyniki:
+        for g in gry:
             ep += 1
-            if w > najlepszy:
-                najlepszy = w
-                with contextlib.redirect_stdout(io.StringIO()):
-                    agent.save(plik_best)
-            dziennik.zapisz(ep, w, najlepszy, liczba_pól,
-                            wygrana=(w + 3 == liczba_pól),
-                            epsilon=agent.epsilon, strata=średnia_strata)
+            najlepszy_przed = max(najlepszy_przed, g['wynik'])
+            dziennik.zapisz(ep, g['wynik'], najlepszy_przed, liczba_pól,
+                            kroki=g['kroki'], wygrana=g['wygrana'], powód=g['powód'],
+                            epsilon=epsilon_gry, strata=średnia_strata)
+
+        if args.walidacja_co > 0 and (ep >= następna_walidacja or ep >= args.epizody):
+            while następna_walidacja <= ep:
+                następna_walidacja += args.walidacja_co
+            w = [g['wynik'] for g in gry_walidacyjne(agent, params, args.gry_walidacyjne)]
+            średnia = float(np.mean(w))
+            if średnia > najlepsza_średnia:
+                najlepsza_średnia = średnia
+                _po_cichu(agent.save, plik_bestavg)
+            csv_wal.writerow([ep, round(średnia, 3), round(float(np.std(w)), 3),
+                              float(np.median(w)), max(w),
+                              sum(x + 3 == liczba_pól for x in w), round(najlepsza_średnia, 3)])
+            plik_wal.flush()
 
         if ep % max(args.rownolegle * 10, 100) < args.rownolegle:
             print(f'epizod {ep}/{args.epizody}  najlepszy {najlepszy}  '
@@ -82,25 +163,38 @@ def trening(args):
 
     agent.save(plik_final)
     dziennik.zamknij()
+    plik_wal.close()
     print(f'Zapisano przebieg: {dziennik.ścieżka}')
+    if args.walidacja_co > 0:
+        print(f'Walidacja: {ścieżka_wal}, najlepsza średnia {najlepsza_średnia:.2f} -> {plik_bestavg}')
 
 
 def _ocena(args, nazwa_trybu, wybierz_akcję, metadane):
-    """Wspólna pętla oceny: args.gry gier, każda zapisana w CSV."""
-    gra = UproszczonySnake(**parametry_gry(args.siatka))
+    """
+    Wspólna pętla oceny: args.gry gier, każda zapisana w CSV.
+
+    Gra nr k zaczyna się od random.seed(ZIARNO_TESTU + k), więc DQN i A*
+    oceniane są na tych samych układach początkowych pożywienia. Po różnych
+    ruchach dalsze pozycje pożywienia mogą się już różnić (zmieniają się wolne pola).
+    """
     liczba_pól = args.siatka * args.siatka
     dziennik = Dziennik(nazwa_przebiegu(args.nazwa, nazwa_trybu, args.siatka),
-                        {'siatka': args.siatka, 'gry': args.gry, **metadane})
+                        {'siatka': args.siatka, 'gry': args.gry, 'ziarno_testu': ZIARNO_TESTU,
+                         'maks_krokow': MAKS_KROKÓW_OCENY, **metadane})
     najlepszy, wygrane = 0, 0
     for nr in range(1, args.gry + 1):
-        stan = gra.reset()
+        random.seed(ZIARNO_TESTU + nr)
+        gra = UproszczonySnake(**parametry_gry(args.siatka))
+        stan = gra._pobierz_stan()
         koniec, wynik, kroki = False, 0, 0
-        while not koniec and kroki < MAKS_KROKÓW * 10:
+        while not koniec and kroki < MAKS_KROKÓW_OCENY:
             stan, _, koniec, wynik = gra.krok(wybierz_akcję(gra, stan))
             kroki += 1
+        powód = gra.powód_końca if koniec else 'limit_kroków'
         najlepszy = max(najlepszy, wynik)
         wygrane += int(gra.wygrana)
-        dziennik.zapisz(nr, wynik, najlepszy, liczba_pól, kroki=kroki, wygrana=gra.wygrana)
+        dziennik.zapisz(nr, wynik, najlepszy, liczba_pól, kroki=kroki,
+                        wygrana=gra.wygrana, powód=powód)
     dziennik.zamknij()
     print(f'{nazwa_trybu}: {args.gry} gier, wygrane {wygrane}, najlepszy {najlepszy}. '
           f'Zapisano: {dziennik.ścieżka}')
@@ -112,7 +206,7 @@ def test(args):
         raise SystemExit(1)
     agent.model.eval()     # wyłącza warstwy porzucania (dropout)
     agent.epsilon = 0.0    # bez losowych ruchów
-    _ocena(args, 'test', lambda gra, stan: agent.pobierz_akcję(stan),
+    _ocena(args, 'test', lambda gra, stan: int(agent.pobierz_akcje_zachłannie(stan[None])[0]),
            {'tryb': 'ocena DQN', 'model': args.model})
 
 
@@ -129,6 +223,9 @@ def main():
     t = sub.add_parser('dqn', help='trening agenta DQN')
     t.add_argument('--epizody', type=int, default=2000)
     t.add_argument('--rownolegle', type=int, default=16)
+    t.add_argument('--walidacja-co', type=int, default=200,
+                   help='co ile epizodów gry walidacyjne (0 = bez walidacji)')
+    t.add_argument('--gry-walidacyjne', type=int, default=20)
     t.set_defaults(funkcja=trening, nazwa='snake_model')
 
     o = sub.add_parser('test', help='ocena wytrenowanego modelu DQN')
@@ -147,6 +244,11 @@ def main():
                        help='domyślnie według config.UŻYJ_GPU')
 
     args = p.parse_args()
+    for nazwa in ('epizody', 'rownolegle', 'gry', 'siatka', 'gry_walidacyjne'):
+        if getattr(args, nazwa, 1) < 1:
+            p.error(f'--{nazwa.replace("_", "-")} musi być dodatnie')
+    if getattr(args, 'walidacja_co', 0) < 0:
+        p.error('--walidacja-co nie może być ujemne')
     args.funkcja(args)
 
 

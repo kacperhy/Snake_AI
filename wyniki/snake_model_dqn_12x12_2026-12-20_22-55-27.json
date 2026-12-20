@@ -1,0 +1,18 @@
+{
+  "utworzono": "2026-12-20T22:55:27",
+  "tryb": "trening w tle",
+  "siatka": 12,
+  "epizody": 10000,
+  "gier_rownolegle": 16,
+  "urzadzenie": "cuda",
+  "ROZMIAR_BUFORA_DOŚWIADCZEŃ": 50000,
+  "ROZMIAR_UKRYTY": 512,
+  "WSPÓŁCZYNNIK_UCZENIA": 0.0003,
+  "ROZMIAR_PARTII": 4096,
+  "GAMMA": 0.99,
+  "EPSILON_START": 1.0,
+  "EPSILON_MIN": 0.01,
+  "SPADEK_EPSILON": 0.999,
+  "ITERACJE_UCZENIA": 2000,
+  "RANDOM_SEED": 42
+}

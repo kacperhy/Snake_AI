@@ -2,56 +2,40 @@
 \section*{Wykaz symboli, oznaczeń i~skrótów}
 \addcontentsline{toc}{section}{Wykaz symboli, oznaczeń i~skrótów}
 
-\subsection*{Skróty}
+\begingroup
+\linespread{1}\selectfont
+\setlist[description]{style=sameline, leftmargin=2.9cm, labelwidth=2.7cm, font=\normalfont, itemsep=1pt, topsep=2pt, parsep=0pt}
 
-\begin{description}[style=sameline, leftmargin=3.2cm, labelwidth=3cm, font=\normalfont]
+\noindent\textbf{Skróty}
+\begin{description}
 	\item[A*] algorytm przeszukiwania grafu A* (ang.~\emph{A-star})
-	\item[A3C] asynchroniczny algorytm aktora i~krytyka z~funkcją przewagi (ang.~\emph{Asynchronous Advantage Actor-Critic})
 	\item[DQN] głęboka sieć Q (ang.~\emph{Deep Q-Network})
 	\item[Double DQN] podwójna głęboka sieć Q (ang.~\emph{Double Deep Q-Network})
-	\item[DRQN] rekurencyjna głęboka sieć Q (ang.~\emph{Deep Recurrent Q-Network})
-	\item[LSTM] sieć rekurencyjna z~pamięcią długo- i~krótkotrwałą (ang.~\emph{Long Short-Term Memory})
 	\item[MDP] proces decyzyjny Markowa (ang.~\emph{Markov Decision Process})
 	\item[PPO] optymalizacja strategii z~ograniczeniem zmiany (ang.~\emph{Proximal Policy Optimization})
-	\item[R2D2] rozproszona rekurencyjna sieć DQN (ang.~\emph{Recurrent Replay Distributed DQN})
 	\item[RL] uczenie ze wzmocnieniem (ang.~\emph{Reinforcement Learning})
-	\item[SARSA] algorytm uczenia oparty na piątce stan--akcja--nagroda--stan--akcja (ang.~\emph{State-Action-Reward-State-Action})
 \end{description}
 
-\subsection*{Symbole i~oznaczenia}
-
-\begin{description}[style=sameline, leftmargin=3.2cm, labelwidth=3cm, font=\normalfont]
+\medskip
+\noindent\textbf{Symbole i~oznaczenia}
+\begin{description}
 	\item[$t$] dyskretny krok czasowy
-	\item[$s$, $s_t$] stan środowiska (w~chwili $t$)
-	\item[$s'$] stan następny
-	\item[$a$, $a_t$] akcja (wykonana w~chwili $t$)
-	\item[$r_{t+1}$] nagroda otrzymana po wykonaniu akcji $a_t$ (ang.~\emph{reward})
-	\item[$\mathcal{S}$] zbiór stanów
-	\item[$\mathcal{A}$] zbiór akcji
-	\item[$P(s' \mid s, a)$] prawdopodobieństwo przejścia do stanu $s'$ po wykonaniu akcji $a$ w~stanie $s$
-	\item[$R(s, a)$] oczekiwana nagroda za wykonanie akcji $a$ w~stanie $s$
+	\item[$s_t$, $a_t$, $r_{t+1}$] stan, akcja i~nagroda w~kroku $t$; $s'$~-- stan następny
+	\item[$\mathcal{S}$, $\mathcal{A}$] zbiór stanów i~zbiór akcji
+	\item[$P$, $R$] prawdopodobieństwo przejścia i~oczekiwana nagroda w~procesie MDP
 	\item[$\gamma$] współczynnik dyskontowania (ang.~\emph{discount factor})
 	\item[$G_t$] zwrot, czyli zdyskontowana suma przyszłych nagród (ang.~\emph{return})
-	\item[$\pi$] strategia (polityka) agenta (ang.~\emph{policy})
-	\item[$\pi^*$] strategia optymalna
-	\item[$V^{\pi}(s)$] funkcja wartości stanu (ang.~\emph{state-value function})
-	\item[$Q^{\pi}(s, a)$] funkcja wartości akcji (ang.~\emph{action-value function})
-	\item[$Q^{*}(s, a)$] optymalna funkcja wartości akcji
+	\item[$\pi$, $\pi^*$] strategia agenta (ang.~\emph{policy}) i~strategia optymalna
+	\item[$V^{\pi}$, $Q^{\pi}$] funkcja wartości stanu i~funkcja wartości akcji
+	\item[$Q^{*}$] optymalna funkcja wartości akcji
 	\item[$\mathbb{E}$] wartość oczekiwana
-	\item[$\varepsilon$] współczynnik eksploracji w~strategii $\varepsilon$-zachłannej (ang.~\emph{$\varepsilon$-greedy})
-	\item[$\alpha$] współczynnik uczenia w~algorytmach tablicowych i~w~algorytmie REINFORCE (ang.~\emph{learning rate})
-	\item[$\bm{\theta}$] parametry (wagi) sieci neuronowej
-	\item[$\bm{\theta}^-$] parametry sieci docelowej (ang.~\emph{target network})
-	\item[$Q(s, a; \bm{\theta})$] wartość akcji wyznaczona przez sieć neuronową o~parametrach $\bm{\theta}$
+	\item[$\alpha$] współczynnik uczenia w~algorytmie Q-learning (ang.~\emph{learning rate})
+	\item[$\varepsilon$] współczynnik eksploracji strategii $\varepsilon$-zachłannej (ang.~\emph{$\varepsilon$-greedy})
+	\item[$\bm{\theta}$, $\bm{\theta}^-$] parametry sieci głównej i~sieci docelowej (ang.~\emph{target network})
 	\item[$\mathcal{D}$] bufor doświadczeń (ang.~\emph{experience replay})
-	\item[$C$] liczba kroków między kopiowaniem parametrów do sieci docelowej
-	\item[$\mathcal{L}(\bm{\theta})$] funkcja straty (ang.~\emph{loss function})
+	\item[$C$] liczba kroków między aktualizacjami sieci docelowej
+	\item[$\mathcal{L}$, $\ell$] funkcja straty (ang.~\emph{loss}) i~funkcja straty Hubera
 	\item[$y$] wartość docelowa w~algorytmie Double DQN
-	\item[$V(s)$, $A(s, a)$] wartość stanu i~przewaga akcji w~architekturze z~rozdzielonymi strumieniami (ang.~\emph{dueling network}, \emph{advantage})
-	\item[$\pi_{\bm{\theta}}(a \mid s)$] strategia opisana siecią o~parametrach $\bm{\theta}$
-	\item[$J(\bm{\theta})$] oczekiwany zwrot strategii $\pi_{\bm{\theta}}$
-	\item[$\rho_t(\bm{\theta})$] stosunek prawdopodobieństw akcji w~nowej i~poprzedniej strategii (algorytm PPO)
-	\item[$\hat{A}_t$] oszacowanie przewagi akcji w~chwili $t$
-	\item[$\kappa$] dopuszczalna względna zmiana strategii w~algorytmie PPO
-	\item[$f(n)$, $g(n)$, $h(n)$] funkcja oceny, koszt dotarcia i~heurystyka w~algorytmie A* dla wierzchołka $n$
+	\item[$f$, $g$, $h$] funkcja oceny, koszt dotarcia i~heurystyka w~algorytmie A*
 \end{description}
+\endgroup

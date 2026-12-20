@@ -1,5 +1,5 @@
 % !TEX root = ../praca_inzynierska.tex
-\section{Uczenie ze wzmocnieniem w~grach komputerowych}
+\section{Podstawy teoretyczne zastosowanych metod}
 \label{sec:rl-gry}
 
 \subsection{Podstawy uczenia ze wzmocnieniem}
@@ -24,8 +24,8 @@ W~grze Snake rozważanej w~niniejszej pracy elementy krotki~\eqref{eq:mdp} mają
 \begin{itemize}
 	\item stan $s_t$ to wektor 11~cech binarnych opisujących zagrożenia wokół głowy węża, kierunek ruchu i~położenie jedzenia (szczegóły w~rozdziale~\ref{sec:projekt}),
 	\item zbiór akcji $\mathcal{A} = \{\text{prosto}, \text{w prawo}, \text{w lewo}\}$ zawiera skręty względem bieżącego kierunku ruchu,
-	\item nagroda wynosi $+10$ za zjedzenie pożywienia, $-10$ za kolizję oraz $\pm 0{,}1$ za zbliżenie się do pożywienia lub oddalenie od niego,
-	\item epizod kończy się kolizją ze ścianą lub z~ciałem węża.
+	\item nagroda wynosi $+10$ za zjedzenie pożywienia, $-10$ za zakończenie gry porażką oraz $\pm 0{,}1$ za zbliżenie się do pożywienia lub oddalenie od niego,
+	\item epizod kończy się porażką po zderzeniu ze ścianą lub z~ciałem węża albo po przekroczeniu limitu ruchów bez zdobycia pożywienia, który zapobiega krążeniu w~kółko, oraz wygraną, gdy wąż wypełni całą planszę.
 \end{itemize}
 
 \subsubsection{Zwrot i~współczynnik dyskontowania}
@@ -35,8 +35,9 @@ Miarą jakości zachowania agenta od chwili $t$ jest zwrot, czyli zdyskontowana 
 	G_t = r_{t+1} + \gamma r_{t+2} + \gamma^2 r_{t+3} + \ldots = \sum_{k=0}^{\infty} \gamma^k r_{t+k+1}.
 	\label{eq:zwrot}
 \end{equation}
+W~zadaniach podzielonych na epizody przyjmuje się, że po zakończeniu epizodu wszystkie kolejne nagrody są równe zeru, dzięki czemu wzór~\eqref{eq:zwrot} obejmuje również epizody skończone~\cite{sutton2018}.
 
-Występujący we wzorze~\eqref{eq:zwrot} współczynnik $\gamma$ określa, jak bardzo agent ceni nagrody odległe w~czasie. Przykładowo nagroda $+10$ otrzymana za 50~kroków jest dziś warta $10 \cdot 0{,}99^{50} \approx 6{,}05$ przy $\gamma = 0{,}99$, ale zaledwie $10 \cdot 0{,}9^{50} \approx 0{,}05$ przy $\gamma = 0{,}9$. Wartość bliska jedności sprzyja więc planowaniu długoterminowemu, co w~grze Snake ma znaczenie, ponieważ droga do pożywienia często wymaga wielu ruchów.
+Występujący we wzorze~\eqref{eq:zwrot} współczynnik $\gamma$ określa, jak bardzo agent ceni nagrody odległe w~czasie. Przykładowo nagroda $+10$, której we wzorze~\eqref{eq:zwrot} odpowiada wykładnik $k = 50$, wnosi do zwrotu $10 \cdot 0{,}99^{50} \approx 6{,}05$ przy $\gamma = 0{,}99$, ale zaledwie $10 \cdot 0{,}9^{50} \approx 0{,}05$ przy $\gamma = 0{,}9$. Wartość bliska jedności sprzyja więc planowaniu długoterminowemu, co w~grze Snake ma znaczenie, ponieważ droga do pożywienia często wymaga wielu ruchów.
 
 \subsubsection{Strategia i~funkcje wartości}
 
@@ -75,7 +76,7 @@ Gdy $Q^*$ jest znana, strategię optymalną wyznacza się według wzoru~\eqref{e
 	\label{eq:pi-opt}
 \end{equation}
 
-Bezpośrednie rozwiązanie równania~\eqref{eq:bellman-opt} wymaga znajomości funkcji przejścia $P$ i~nagród $R$, które w~grach zwykle nie są dane w~jawnej postaci. Dlatego w~praktyce stosuje się metody uczące się wartości $Q^*$ na podstawie doświadczeń zbieranych podczas interakcji ze środowiskiem. Najważniejsze z~nich przedstawiono w~rozdziale~\ref{sec:przeglad}.
+Bezpośrednie rozwiązanie równania~\eqref{eq:bellman-opt} wymaga znajomości funkcji przejścia $P$ i~nagród $R$, które w~grach zwykle nie są dane w~jawnej postaci. Dlatego w~praktyce stosuje się metody uczące się wartości $Q^*$ na podstawie doświadczeń zbieranych podczas interakcji ze środowiskiem. Najważniejsze z~nich przedstawiono w~podrozdziałach~\ref{subsec:tablicowe} i~\ref{subsec:glebokie}.
 \iffalse
 \subsection{Sieci neuronowe}
 \label{subsec:sieci-neuronowe}
@@ -216,5 +217,91 @@ gdzie $\eta$~-- współczynnik uczenia. Gradient we wzorze~\eqref{eq:gradient} o
 
 \fi
 
-\subsection{Gry jako środowisko badawcze}
-\subsection{Przykłady zastosowań}
+\subsection{Algorytm Q-learning}
+\label{subsec:tablicowe}
+
+Podstawą algorytmu zastosowanego w~pracy jest algorytm Q-learning. W~swojej podstawowej postaci, podobnie jak inne metody tablicowe, przechowuje on wartość funkcji $Q$ dla każdej pary stanu i~akcji w~tablicy o~wymiarach $|\mathcal{S}| \times |\mathcal{A}|$. Wartości te są stopniowo poprawiane na podstawie doświadczeń zbieranych przez agenta, bez znajomości funkcji przejścia $P$ i~nagród $R$ występujących w~równaniu~\eqref{eq:bellman-opt}.
+
+Algorytm Q-learning, zaproponowany przez Watkinsa~\cite{watkins1992}, po każdym przejściu $(s_t, a_t, r_{t+1}, s_{t+1})$ aktualizuje wartość wykonanej akcji zgodnie ze wzorem~\eqref{eq:qlearning}:
+\begin{equation}
+	Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_{t+1} + \gamma \max_{a' \in \mathcal{A}} Q(s_{t+1}, a') - Q(s_t, a_t) \right],
+	\label{eq:qlearning}
+\end{equation}
+gdzie $\alpha \in (0, 1]$~-- współczynnik uczenia. Wyrażenie w~nawiasie kwadratowym jest różnicą między nową oceną wartości akcji, opartą na otrzymanej nagrodzie i~najlepszej akcji w~następnym stanie, a~oceną dotychczasową. Wartość $Q$ jest więc przesuwana w~kierunku prawej strony równania optymalności~\eqref{eq:bellman-opt}, przy czym w~miejsce wartości oczekiwanej występuje pojedyncza zaobserwowana próbka.
+
+Istotną cechą wzoru~\eqref{eq:qlearning} jest użycie maksimum po akcjach w~następnym stanie. Q-learning uczy się zatem wartości strategii zachłannej niezależnie od tego, jaką strategią agent faktycznie się porusza. Pozwala to zbierać doświadczenia strategią z~elementem losowości, np.\ strategią $\varepsilon$-zachłanną, w~której z~prawdopodobieństwem $\varepsilon$ wybierana jest akcja losowa, a~w~pozostałych przypadkach akcja o~największej wartości $Q$. Watkins i~Dayan wykazali, że przy odpowiednio malejącym współczynniku uczenia i~nieskończenie wielu odwiedzinach każdej pary stanu i~akcji algorytm jest zbieżny do optymalnej funkcji $Q^*$~\cite{watkins1992}.
+
+Metody tablicowe wymagają jednak osobnego wpisu dla każdej pary stanu i~akcji. W~grze Snake, jeżeli stan opisano by pełnym obrazem planszy $10 \times 10$, na której każde pole może być puste, zajęte przez węża lub przez pożywienie, liczba możliwych stanów byłaby rzędu $3^{100}$. Tablicy o~takim rozmiarze nie da się przechować ani wypełnić w~rozsądnym czasie. Ponadto metoda tablicowa nie uogólnia wiedzy: doświadczenie zebrane w~jednym stanie nie wpływa na ocenę stanów do niego podobnych. Problem ten rozwiązuje zastąpienie tablicy funkcją aproksymującą, którą w~metodach głębokiego uczenia ze wzmocnieniem jest sieć neuronowa.
+
+\subsection{Algorytmy DQN i~Double DQN}
+\label{subsec:glebokie}
+
+\subsubsection{Deep Q-Network}
+
+Algorytm Deep Q-Network (DQN)~\cite{mnih2015} przybliża funkcję wartości akcji siecią neuronową $Q(s, a; \bm{\theta})$ o~parametrach $\bm{\theta}$. Sieć otrzymuje na wejściu stan i~zwraca jednocześnie wartości $Q$ dla wszystkich akcji, dzięki czemu wybór najlepszej akcji wymaga jednego obliczenia sieci. Bezpośrednie połączenie Q-learningu z~siecią neuronową prowadzi jednak do niestabilnego uczenia, ponieważ kolejne przejścia są silnie ze sobą skorelowane, a~wartość docelowa zmienia się wraz z~każdą aktualizacją sieci. Autorzy algorytmu DQN wprowadzili dwa mechanizmy rozwiązujące te problemy, przedstawione na rysunku~\ref{fig:dqn}.
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[>=stealth, every node/.style={font=\small, align=center},
+		blok/.style={draw, rounded corners, minimum width=3.3cm, minimum height=1.1cm}]
+		\node[blok] (srod) at (0, 0) {środowisko\\(gra Snake)};
+		\node[blok] (agent) at (10, 0) {sieć główna\\$Q(s, a; \bm{\theta})$};
+		\node[blok] (bufor) at (0, -3.2) {bufor\\doświadczeń $\mathcal{D}$};
+		\node[blok] (doc) at (10, -3.2) {sieć docelowa\\$Q(s, a; \bm{\theta}^-)$};
+		\node[blok] (strata) at (5, -3.2) {funkcja straty\\$\mathcal{L}(\bm{\theta})$};
+		\draw[->] ([yshift=0.25cm]srod.east) -- node[above] {stan $s_t$} ([yshift=0.25cm]agent.west);
+		\draw[->] ([yshift=-0.25cm]agent.west) -- node[below] {akcja $a_t$} ([yshift=-0.25cm]srod.east);
+		\draw[->] (srod) -- node[left] {przejście\\$(s_t, a_t, r_{t+1}, s_{t+1})$} (bufor);
+		\draw[->] (bufor) -- node[below] {losowa\\partia} (strata);
+		\draw[->] (doc) -- node[below] {wartość\\docelowa} (strata);
+		\draw[->] (strata.north) |- node[pos=0.75, above] {aktualizacja $\bm{\theta}$} (9.2, -1.6) -- ([xshift=-0.8cm]agent.south);
+		\draw[->, dashed] ([xshift=0.8cm]agent.south) -- node[right] {kopiowanie\\co $C$ kroków} ([xshift=0.8cm]doc.north);
+	\end{tikzpicture}
+	\caption{Schemat uczenia agenta w~algorytmie DQN. Źródło: opracowanie własne na podstawie~\cite{mnih2015}}
+	\label{fig:dqn}
+\end{figure}
+
+Pierwszym mechanizmem jest bufor doświadczeń $\mathcal{D}$, w~którym przechowywane są przejścia $(s_t, a_t, r_{t+1}, s_{t+1})$ z~ostatnich epizodów. Sieć uczy się na partiach przejść losowanych z~bufora, a~nie na przejściach w~kolejności ich wystąpienia. Usuwa to korelację między kolejnymi próbkami i~pozwala wielokrotnie wykorzystać każde doświadczenie. Drugim mechanizmem jest sieć docelowa o~parametrach $\bm{\theta}^-$, będąca kopią sieci głównej aktualizowaną co $C$ kroków. Sieć docelowa wyznacza wartości, do których przybliżana jest sieć główna, dzięki czemu cel uczenia pozostaje stały przez wiele kolejnych aktualizacji. Sieć główna jest uczona przez minimalizację funkcji straty~\eqref{eq:strata-dqn}~\cite{mnih2015}:
+\begin{equation}
+	\mathcal{L}(\bm{\theta}) = \mathbb{E}_{(s, a, r, s') \sim \mathcal{D}} \left[ \left( r + \gamma \max_{a' \in \mathcal{A}} Q(s', a'; \bm{\theta}^-) - Q(s, a; \bm{\theta}) \right)^2 \right].
+	\label{eq:strata-dqn}
+\end{equation}
+Wyrażenie w~nawiasie we wzorze~\eqref{eq:strata-dqn} odpowiada różnicy z~reguły Q-learningu~\eqref{eq:qlearning}, przy czym wartość docelową wyznacza sieć docelowa. W~oryginalnej pracy błąd ten był dodatkowo ograniczany do przedziału $[-1, 1]$, co odpowiada zastąpieniu błędu kwadratowego funkcją straty Hubera, mniej wrażliwą na pojedyncze duże błędy~\cite{mnih2015}.
+
+Funkcję straty Hubera, zastosowaną również w~niniejszej pracy, określa wzór~\eqref{eq:huber}:
+\begin{equation}
+	\ell(e) =
+	\begin{cases}
+		\frac{1}{2} e^2, & |e| \le 1, \\
+		|e| - \frac{1}{2}, & |e| > 1,
+	\end{cases}
+	\label{eq:huber}
+\end{equation}
+gdzie $e$~-- różnica między wartością docelową a~wartością $Q(s, a; \bm{\theta})$ wyznaczoną przez sieć. Dla małych błędów funkcja~\eqref{eq:huber} ma postać kwadratową, a~dla dużych liniową, dzięki czemu gradient straty jest ograniczony i~pojedyncze nietypowe przejścia nie powodują gwałtownych zmian parametrów sieci.
+
+\subsubsection{Double DQN}
+
+Maksimum we wzorze~\eqref{eq:strata-dqn} służy jednocześnie do wyboru najlepszej akcji i~do oceny jej wartości. Jeżeli oszacowania $Q$ są obarczone losowym błędem, maksimum wybiera akcje, których wartość została przypadkowo zawyżona, przez co algorytm systematycznie przeszacowuje wartości akcji. Van Hasselt, Guez i~Silver wykazali, że zjawisko to występuje w~algorytmie DQN i~pogarsza uzyskiwane strategie~\cite{vanhasselt2016}. Zaproponowany przez nich algorytm Double DQN rozdziela oba zadania: akcję wybiera sieć główna, a~jej wartość ocenia sieć docelowa, zgodnie ze wzorem~\eqref{eq:double-dqn}:
+\begin{equation}
+	y = r + \gamma\, Q\!\left(s', \arg\max_{a' \in \mathcal{A}} Q(s', a'; \bm{\theta}); \bm{\theta}^-\right),
+	\label{eq:double-dqn}
+\end{equation}
+gdzie $y$~-- wartość docelowa, zastępująca wyrażenie $r + \gamma \max_{a'} Q(s', a'; \bm{\theta}^-)$ we wzorze~\eqref{eq:strata-dqn}. Zmiana ta nie wymaga dodatkowej sieci, ponieważ do oceny akcji wykorzystuje istniejącą już sieć docelową. Według autorów prowadzi ona do dokładniejszych oszacowań wartości akcji i~do znacznie wyższych wyników w~części gier Atari~\cite{vanhasselt2016}.
+
+\subsection{Algorytm A* z~cyklem Hamiltona}
+\label{subsec:przeszukiwanie}
+
+Gry o~znanych i~deterministycznych regułach można rozgrywać bez uczenia, wyznaczając kolejne ruchy algorytmami przeszukiwania grafu. W~grze Snake planszę traktuje się jako graf, którego wierzchołkami są pola, a~krawędzie łączą pola sąsiednie. Do wyznaczania najkrótszej ścieżki w~takim grafie można zastosować algorytm A*~\cite{hart1968}. Dla każdego rozpatrywanego wierzchołka $n$ algorytm wyznacza wartość funkcji oceny~\eqref{eq:astar}:
+\begin{equation}
+	f(n) = g(n) + h(n),
+	\label{eq:astar}
+\end{equation}
+gdzie: $g(n)$~-- długość najkrótszej znalezionej dotąd ścieżki od startu do wierzchołka $n$, $h(n)$~-- heurystyczne oszacowanie odległości z $n$ do celu. W~kolejnych krokach rozwijany jest wierzchołek o~najmniejszej wartości $f(n)$. Jeżeli heurystyka nigdy nie przeszacowuje rzeczywistej odległości, algorytm znajduje ścieżkę najkrótszą~\cite{hart1968}. Na planszy, po której można poruszać się tylko w~czterech kierunkach, warunek ten spełnia odległość Manhattan, określona wzorem~\eqref{eq:manhattan}:
+\begin{equation}
+	h(n) = |x_n - x_c| + |y_n - y_c|,
+	\label{eq:manhattan}
+\end{equation}
+gdzie $(x_n, y_n)$ i $(x_c, y_c)$~-- współrzędne pola $n$ oraz pola z~pożywieniem.
+
+Strategia polegająca na podążaniu najkrótszą ścieżką do pożywienia nie gwarantuje jednak wygranej. Gdy wąż jest długi, najkrótsza droga może zaprowadzić go w~obszar zamknięty jego własnym ciałem, z~którego nie ma wyjścia. Ukończenie gry, o~ile nie ogranicza się liczby ruchów, gwarantuje natomiast poruszanie się po cyklu Hamiltona, czyli zamkniętej trasie przechodzącej dokładnie raz przez każde pole planszy. Wąż poruszający się po takim cyklu nigdy nie zderzy się z~własnym ciałem i~ostatecznie wypełni całą planszę, ale potrzebuje do tego bardzo wielu ruchów. Związek gry Snake z~cyklami Hamiltona na grafach siatkowych podkreślają również autorzy pracy~\cite{du2022alphasnake}. W~niniejszej pracy oba podejścia połączono: algorytm A* wyszukuje skróty do pożywienia, a~cykl Hamiltona zapewnia bezpieczny powrót. Agent ten służy jako punkt odniesienia dla agenta uczącego się, a~jego implementację opisano w~rozdziale~\ref{sec:implementacja}.
+

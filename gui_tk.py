@@ -17,7 +17,7 @@ import torch
 
 from snake_game import UproszczonySnake, Kierunek
 from agent import DQNAgent
-from training import uruchom_epizody
+from training import uruchom_epizody, ukończone
 from astar import wybierz_akcję as astar_akcja
 from dziennik import Dziennik, nazwa_przebiegu, ustawienia_z_config
 import config
@@ -1001,15 +1001,26 @@ class App(tk.Tk):
             if self.stop_ev.is_set():
                 break
             t0 = time.perf_counter()
-            exps, scores = uruchom_epizody(self.agent, self._game_params,
-                                           min(parallel, total - ch * parallel),
-                                           stop_ev=self.stop_ev)
+            exps, gry = uruchom_epizody(self.agent, self._game_params,
+                                        min(parallel, total - ch * parallel),
+                                        stop_ev=self.stop_ev)
             t_zbieranie += time.perf_counter() - t0
 
-            ep += len(scores)
+            # Gry przerwane przyciskiem Stop nie są liczone jako epizody
+            gry = ukończone(gry)
+            scores = [g['wynik'] for g in gry]
+            ep += len(gry)
             for e in exps:
                 self.agent.zapamiętaj(*e)
             ostatni = scores[-1] if scores else 0
+            epsilon_gry = self.agent.epsilon   # ε, z którym rozegrano tę porcję
+
+            # Rekord zapisujemy PRZED uczeniem – plik zawiera dokładnie te wagi,
+            # którymi rozegrano grę z rekordem (uczenie poniżej je zmienia).
+            najl = best   # najlepszy wynik sprzed tej porcji (do CSV)
+            if scores and max(scores) > best:
+                best = max(scores)
+                self.agent.save(self._plik_best)
 
             tl, nl = 0.0, 0
             t1 = time.perf_counter()
@@ -1024,19 +1035,16 @@ class App(tk.Tk):
                     self._push(ostatni, best, ep, total, tl / nl)
             t_trening += time.perf_counter() - t1
 
-            najl = best   # najlepszy wynik sprzed tej porcji (do CSV)
-            if scores and max(scores) > best:
-                best = max(scores)
-                self.agent.save(self._plik_best)
             self._push(ostatni, best, ep, total, tl / nl if nl else 0.0)
 
-            # Zapis do CSV: jeden wiersz na grę z tej porcji
-            for i, w in enumerate(scores):
-                najl = max(najl, w)
-                self._dziennik.zapisz(ep - len(scores) + i + 1, w, najl, self._liczba_pól,
-                                      wygrana=(w + 3 == self._liczba_pól),
-                                      epsilon=self.agent.epsilon,
-                                      strata=tl / nl if nl else None)
+            # Zapis do CSV: jeden wiersz na ukończoną grę z tej porcji
+            for i, g in enumerate(gry):
+                najl = max(najl, g['wynik'])
+                self._dziennik.zapisz(ep - len(gry) + i + 1, g['wynik'], najl, self._liczba_pól,
+                                      kroki=g['kroki'], wygrana=g['wygrana'],
+                                      epsilon=epsilon_gry,
+                                      strata=tl / nl if nl else None,
+                                      powód=g['powód'])
 
             # Co 10 porcji: ile czasu zajęło granie, a ile uczenie
             if (ch + 1) % 10 == 0:
@@ -1060,6 +1068,7 @@ class App(tk.Tk):
                 break
             stan = game.reset()
             done, score, straty = False, 0, []
+            epsilon_gry = self.agent.epsilon   # ε na początku tej gry
             while not done and not self.stop_ev.is_set():
                 akcja = self.agent.pobierz_akcję(stan)
                 nst, nagroda, done, score = game.krok(akcja)
@@ -1071,14 +1080,20 @@ class App(tk.Tk):
                 self._publikuj(game)
                 time.sleep(self.dqn.opóźnienie.wartość / 1000)
 
+            if not done:
+                break   # gra przerwana przyciskiem Stop – nie liczymy jej
+
+            # W tym trybie wagi zmieniają się po każdym ruchu, więc plik „best”
+            # to stan sieci tuż po grze z rekordem, a nie jedna stała strategia.
             if score > best:
                 best = score
                 self.agent.save(self._plik_best)
             self._push(score, best, ep_i + 1, total, float(np.mean(straty)) if straty else 0.0)
             self._dziennik.zapisz(ep_i + 1, score, best, self._liczba_pól,
                                   kroki=game.iteracja_klatki, wygrana=game.wygrana,
-                                  epsilon=self.agent.epsilon,
-                                  strata=float(np.mean(straty)) if straty else None)
+                                  epsilon=epsilon_gry,
+                                  strata=float(np.mean(straty)) if straty else None,
+                                  powód=game.powód_końca)
 
         self._zapisz_final()
 

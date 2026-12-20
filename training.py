@@ -5,6 +5,12 @@ Moduł zbierający doświadczenia: rozgrywa wiele gier jednocześnie.
 import numpy as np
 from snake_game import UproszczonySnake
 
+# Przyczyny końca gry zapisywane w wynikach:
+#   'kolizja', 'głód', 'wygrana' – koniec według reguł gry (snake_game.py),
+#   'limit_kroków' – gra ucięta z zewnątrz po maks_kroków ruchach,
+#   'przerwana'    – trening zatrzymany, zanim gra się skończyła.
+# Gier 'przerwana' nie wlicza się do epizodów, rekordów ani pliku CSV.
+
 
 def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_ev=None):
     """
@@ -24,12 +30,17 @@ def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_
         stop_ev (threading.Event): Opcjonalnie – przerwanie z zewnątrz.
 
     Returns:
-        tuple: Para (doświadczenia ze wszystkich gier, lista wyników).
+        tuple: (doświadczenia ze wszystkich gier, lista słowników – po jednym
+        na grę – z kluczami 'wynik', 'kroki', 'wygrana', 'powód').
     """
+    if liczba_gier < 1 or maks_kroków < 1:
+        raise ValueError('liczba_gier i maks_kroków muszą być dodatnie')
+
     gry = [UproszczonySnake(**parametry_gry) for _ in range(liczba_gier)]
     stany = [g.reset() for g in gry]
     kroki = [0] * liczba_gier
     wyniki = [0] * liczba_gier
+    powody = [None] * liczba_gier
     aktywne = list(range(liczba_gier))
     doświadczenia = []
 
@@ -39,11 +50,28 @@ def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_
         for i, akcja in zip(aktywne, akcje):
             akcja = int(akcja)
             następny_stan, nagroda, zakończone, wyniki[i] = gry[i].krok(akcja)
+            # Ucięcie limitem kroków nie jest końcem według reguł gry, więc
+            # przejście zostaje zapisane jako niekońcowe (cel TD dalej szacuje
+            # wartość następnego stanu).
             doświadczenia.append((stany[i], akcja, nagroda, następny_stan, zakończone))
             stany[i] = następny_stan
             kroki[i] += 1
-            if not zakończone and kroki[i] < maks_kroków:
+            if zakończone:
+                powody[i] = gry[i].powód_końca
+            elif kroki[i] >= maks_kroków:
+                powody[i] = 'limit_kroków'
+            else:
                 nadal.append(i)
         aktywne = nadal
 
-    return doświadczenia, wyniki
+    for i in aktywne:            # zostały tylko po zatrzymaniu z zewnątrz
+        powody[i] = 'przerwana'
+
+    return doświadczenia, [
+        {'wynik': wyniki[i], 'kroki': kroki[i], 'wygrana': gry[i].wygrana, 'powód': powody[i]}
+        for i in range(liczba_gier)]
+
+
+def ukończone(gry):
+    """Gry, które można liczyć jako epizody (bez przerwanych)."""
+    return [g for g in gry if g['powód'] != 'przerwana']

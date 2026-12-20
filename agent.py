@@ -171,6 +171,22 @@ class DQNAgent:
         """Zapisuje doświadczenie w buforze pamięci."""
         self.pamięć.dodaj(state, action, reward, next_state, done)
 
+    def _oceń_bez_porzucania(self, stany):
+        """
+        Wartości Q sieci głównej z wyłączonym dropoutem (tryb eval).
+
+        Dropout ma działać tylko przy obliczaniu gradientu. Przy wyborze akcji
+        (gra i cel Double DQN) sieć ma być deterministyczna. Poprzedni tryb
+        sieci jest przywracany także po wyjątku.
+        """
+        był_trening = self.model.training
+        self.model.eval()
+        try:
+            with torch.no_grad():
+                return self.model(stany)
+        finally:
+            self.model.train(był_trening)
+
     def pobierz_akcję(self, state):
         """
         Wybiera akcję zgodnie z polityką epsilon-greedy.
@@ -186,9 +202,8 @@ class DQNAgent:
             return random.randrange(self.rozmiar_akcji)
 
         # Eksploatacja - wybór akcji o najwyższej wartości Q
-        with torch.no_grad():
-            tensor_stanu = torch.tensor(state, dtype=self.typ_danych).unsqueeze(0).to(self.device)
-            return torch.argmax(self.model(tensor_stanu)).item()
+        tensor_stanu = torch.tensor(state, dtype=self.typ_danych).unsqueeze(0).to(self.device)
+        return torch.argmax(self._oceń_bez_porzucania(tensor_stanu)).item()
 
     def pobierz_akcje(self, stany):
         """
@@ -205,10 +220,14 @@ class DQNAgent:
         akcje = np.random.randint(self.rozmiar_akcji, size=n)
         chciwe = np.random.rand(n) > self.epsilon      # te gry pytają sieć
         if chciwe.any():
-            with torch.no_grad():
-                t = torch.as_tensor(stany[chciwe], dtype=self.typ_danych).to(self.device)
-                akcje[chciwe] = self.model(t).argmax(1).cpu().numpy()
+            t = torch.as_tensor(stany[chciwe], dtype=self.typ_danych).to(self.device)
+            akcje[chciwe] = self._oceń_bez_porzucania(t).argmax(1).cpu().numpy()
         return akcje
+
+    def pobierz_akcje_zachłannie(self, stany):
+        """Akcje o największej wartości Q, bez losowania i bez dropoutu (do oceny)."""
+        t = torch.as_tensor(np.asarray(stany), dtype=self.typ_danych).to(self.device)
+        return self._oceń_bez_porzucania(t).argmax(1).cpu().numpy()
 
     def ucz_się(self):
         """
@@ -231,9 +250,9 @@ class DQNAgent:
         # Przewidywane wartości Q dla akcji, które faktycznie wykonano
         obecne_q = self.model(stany).gather(1, akcje.unsqueeze(1)).squeeze(1)
 
-        # Double DQN: akcję wybiera sieć główna, ocenia ją sieć docelowa
+        # Double DQN: akcję wybiera sieć główna (bez dropoutu), ocenia ją sieć docelowa
+        następne_akcje = self._oceń_bez_porzucania(następne_stany).max(1)[1].unsqueeze(1)
         with torch.no_grad():
-            następne_akcje = self.model(następne_stany).max(1)[1].unsqueeze(1)
             następne_q = self.model_docelowy(następne_stany).gather(1, następne_akcje).squeeze(1)
             docelowe_q = nagrody + self.gamma * następne_q * (~zakończone)
 

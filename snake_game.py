@@ -45,6 +45,7 @@ class UproszczonySnake:
                       [self.głowa[0] - 2 * b, self.głowa[1]]]
         self.wynik = 0
         self.wygrana = False
+        self.powód_końca = None   # 'kolizja', 'głód' albo 'wygrana' po końcu gry
         self._umieść_jedzenie()
         self.iteracja_klatki = 0
         self.kroki_bez_jedzenia = 0
@@ -74,7 +75,7 @@ class UproszczonySnake:
 
         def zagrożenie(obrót):
             dx, dy = _PRZESUNIĘCIE[(k + obrót) % 4]
-            return self._czy_kolizja([gx + dx * b, gy + dy * b])
+            return self._czy_ruch_kolizyjny([gx + dx * b, gy + dy * b])
 
         fx, fy = self.jedzenie
         return np.array([
@@ -83,6 +84,18 @@ class UproszczonySnake:
             self.Kierunek == Kierunek.GÓRA, self.Kierunek == Kierunek.DÓŁ,
             fx < gx, fx > gx, fy < gy, fy > gy,
         ], dtype=np.float32)
+
+    def _czy_ruch_kolizyjny(self, punkt):
+        """
+        Czy wejście głową na `punkt` w NASTĘPNYM ruchu zakończy grę zderzeniem.
+
+        Te same reguły co w krok(): ogon zwalnia swoje pole w tym samym ruchu,
+        chyba że wąż właśnie zjada pożywienie (wtedy ogon zostaje na miejscu).
+        """
+        if not (0 <= punkt[0] < self.szerokość and 0 <= punkt[1] < self.wysokość):
+            return True
+        ciało = self.snake if punkt == self.jedzenie else self.snake[:-1]
+        return punkt in ciało
 
     def _czy_kolizja(self, point=None):
         """Czy punkt (domyślnie głowa) leży poza planszą lub na ciele węża."""
@@ -120,11 +133,13 @@ class UproszczonySnake:
             if ogon is not None:
                 self.snake.append(ogon)
             self.głowa = self.snake[0]
+            self.powód_końca = 'kolizja'
             return self._pobierz_stan(), -10, True, self.wynik
 
         # Limit ruchów bez jedzenia – zapobiega krążeniu w kółko
         limit = (50 if len(self.snake) > 10 else 100) * len(self.snake)
         if self.kroki_bez_jedzenia > limit:
+            self.powód_końca = 'głód'
             return self._pobierz_stan(), -10, True, self.wynik
 
         if zjada:
@@ -132,6 +147,7 @@ class UproszczonySnake:
             self.kroki_bez_jedzenia = 0
             if len(self.snake) == self.liczba_pól:      # plansza pełna – wygrana
                 self.wygrana = True
+                self.powód_końca = 'wygrana'
                 return self._pobierz_stan(), 10, True, self.wynik
             self._umieść_jedzenie()
             return self._pobierz_stan(), 10, False, self.wynik

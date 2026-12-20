@@ -4,41 +4,45 @@
 \contentsline {subsection}{\numberline {1.1}Motywacja i~zarys problemu}{7}{subsection.1.1}%
 \contentsline {subsection}{\numberline {1.2}Struktura pracy}{8}{subsection.1.2}%
 \contentsline {subsection}{\numberline {1.3}Cel i~zakres pracy}{8}{subsection.1.3}%
-\contentsline {section}{\numberline {2}Uczenie ze wzmocnieniem w~grach komputerowych}{9}{section.2}%
+\contentsline {section}{\numberline {2}Podstawy teoretyczne zastosowanych metod}{9}{section.2}%
 \contentsline {subsection}{\numberline {2.1}Podstawy uczenia ze wzmocnieniem}{9}{subsection.2.1}%
 \contentsline {subsubsection}{\numberline {2.1.1}Proces decyzyjny Markowa}{9}{subsubsection.2.1.1}%
 \contentsline {subsubsection}{\numberline {2.1.2}Zwrot i~współczynnik dyskontowania}{10}{subsubsection.2.1.2}%
 \contentsline {subsubsection}{\numberline {2.1.3}Strategia i~funkcje wartości}{10}{subsubsection.2.1.3}%
 \contentsline {subsubsection}{\numberline {2.1.4}Równania Bellmana}{10}{subsubsection.2.1.4}%
-\contentsline {subsection}{\numberline {2.2}Gry jako środowisko badawcze}{11}{subsection.2.2}%
-\contentsline {subsection}{\numberline {2.3}Przykłady zastosowań}{11}{subsection.2.3}%
-\contentsline {section}{\numberline {3}Przegląd algorytmów i bibliotek}{13}{section.3}%
-\contentsline {subsection}{\numberline {3.1}Algorytmy tablicowe}{13}{subsection.3.1}%
-\contentsline {subsection}{\numberline {3.2}Głębokie algorytmy oparte na wartości}{13}{subsection.3.2}%
-\contentsline {subsection}{\numberline {3.3}Metody gradientu strategii}{13}{subsection.3.3}%
-\contentsline {subsection}{\numberline {3.4}Biblioteki uczenia ze wzmocnieniem}{13}{subsection.3.4}%
-\contentsline {subsection}{\numberline {3.5}Uzasadnienie wyboru rozwiązania}{13}{subsection.3.5}%
-\contentsline {section}{\numberline {4}Projekt systemu}{15}{section.4}%
-\contentsline {subsection}{\numberline {4.1}Środowisko gry Snake}{15}{subsection.4.1}%
-\contentsline {subsection}{\numberline {4.2}Reprezentacja stanu}{15}{subsection.4.2}%
-\contentsline {subsection}{\numberline {4.3}Funkcja nagrody}{15}{subsection.4.3}%
-\contentsline {subsection}{\numberline {4.4}Architektura systemu}{15}{subsection.4.4}%
-\contentsline {section}{\numberline {5}Implementacja}{17}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Implementacja środowiska gry}{17}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Sieć neuronowa}{17}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Agent DQN}{17}{subsection.5.3}%
-\contentsline {subsection}{\numberline {5.4}Proces uczenia}{17}{subsection.5.4}%
-\contentsline {subsection}{\numberline {5.5}Interfejs graficzny}{17}{subsection.5.5}%
-\contentsline {subsubsection}{\numberline {5.5.1}Układ okna}{17}{subsubsection.5.5.1}%
-\contentsline {subsubsection}{\numberline {5.5.2}Zakładka DQN}{18}{subsubsection.5.5.2}%
-\contentsline {subsubsection}{\numberline {5.5.3}Zakładki A* i~Gracz}{19}{subsubsection.5.5.3}%
-\contentsline {subsubsection}{\numberline {5.5.4}Współpraca interfejsu z~procesem uczenia}{19}{subsubsection.5.5.4}%
-\contentsline {section}{\numberline {6}Testy i~wyniki}{23}{section.6}%
-\contentsline {subsection}{\numberline {6.1}Środowisko testowe i~hiperparametry}{23}{subsection.6.1}%
-\contentsline {subsection}{\numberline {6.2}Metryki oceny}{23}{subsection.6.2}%
-\contentsline {subsection}{\numberline {6.3}Przebieg uczenia}{23}{subsection.6.3}%
-\contentsline {subsection}{\numberline {6.4}Porównanie wariantów agenta DQN}{23}{subsection.6.4}%
-\contentsline {subsection}{\numberline {6.5}Porównanie z~agentem A*}{23}{subsection.6.5}%
-\contentsline {subsection}{\numberline {6.6}Porównanie z~wynikami z~literatury}{23}{subsection.6.6}%
-\contentsline {section}{\numberline {7}Podsumowanie i wnioski}{25}{section.7}%
-\contentsline {section}{Literatura}{26}{section.7}%
+\contentsline {subsection}{\numberline {2.2}Algorytm Q-learning}{11}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Algorytmy DQN i~Double DQN}{12}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Deep Q-Network}{12}{subsubsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}Double DQN}{13}{subsubsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.4}Algorytm A* z~cyklem Hamiltona}{14}{subsection.2.4}%
+\contentsline {section}{\numberline {3}Przegląd rozwiązań wykorzystujących uczenie ze wzmocnieniem w~grach}{15}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Gry Atari}{15}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Gry planszowe}{16}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Złożone gry strategiczne}{17}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Gra Snake}{17}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Biblioteki uczenia ze wzmocnieniem}{18}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Podsumowanie przeglądu i~uzasadnienie wyboru rozwiązania}{19}{subsection.3.6}%
+\contentsline {section}{\numberline {4}Projekt systemu}{21}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Środowisko gry Snake}{21}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Reprezentacja stanu}{21}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Funkcja nagrody}{21}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Architektura systemu}{21}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Implementacja}{23}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Implementacja środowiska gry}{23}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Sieć neuronowa}{23}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Agent DQN}{23}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Proces uczenia}{23}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}Interfejs graficzny}{23}{subsection.5.5}%
+\contentsline {subsubsection}{\numberline {5.5.1}Układ okna}{23}{subsubsection.5.5.1}%
+\contentsline {subsubsection}{\numberline {5.5.2}Zakładka DQN}{24}{subsubsection.5.5.2}%
+\contentsline {subsubsection}{\numberline {5.5.3}Zakładki A* i~Gracz}{25}{subsubsection.5.5.3}%
+\contentsline {subsubsection}{\numberline {5.5.4}Współpraca interfejsu z~procesem uczenia}{25}{subsubsection.5.5.4}%
+\contentsline {section}{\numberline {6}Testy i~wyniki}{29}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Środowisko testowe i~hiperparametry}{29}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Metryki oceny}{29}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Przebieg uczenia}{29}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Porównanie wariantów agenta DQN}{29}{subsection.6.4}%
+\contentsline {subsection}{\numberline {6.5}Porównanie z~agentem A*}{29}{subsection.6.5}%
+\contentsline {subsection}{\numberline {6.6}Porównanie z~wynikami z~literatury}{29}{subsection.6.6}%
+\contentsline {section}{\numberline {7}Podsumowanie i wnioski}{31}{section.7}%
+\contentsline {section}{Literatura}{32}{section.7}%

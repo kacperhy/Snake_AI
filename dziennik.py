@@ -19,7 +19,7 @@ import config
 KATALOG_WYNIKÓW = 'wyniki'
 
 KOLUMNY = ['epizod', 'wynik', 'najlepszy', 'dlugosc', 'zapelnienie',
-           'kroki', 'wygrana', 'epsilon', 'strata', 'czas_s']
+           'kroki', 'wygrana', 'powod_konca', 'epsilon', 'strata', 'czas_s']
 
 
 def nazwa_przebiegu(baza: str, tryb: str, siatka: int) -> str:
@@ -53,13 +53,14 @@ class Dziennik:
             json.dump(dane, f, ensure_ascii=False, indent=2)
 
     def zapisz(self, epizod, wynik, najlepszy, liczba_pól, kroki=None,
-               wygrana=False, epsilon=None, strata=None):
+               wygrana=False, epsilon=None, strata=None, powód=None):
         """Jeden wiersz = jedna zakończona gra. Długość węża = wynik + 3."""
         długość = wynik + 3
         self._csv.writerow({
             'epizod': epizod, 'wynik': wynik, 'najlepszy': najlepszy,
             'dlugosc': długość, 'zapelnienie': round(długość / liczba_pól, 4),
             'kroki': '' if kroki is None else kroki, 'wygrana': int(bool(wygrana)),
+            'powod_konca': powód or '',
             'epsilon': '' if epsilon is None else round(epsilon, 5),
             'strata': '' if strata is None else round(strata, 6),
             'czas_s': round(time.perf_counter() - self._start, 2),

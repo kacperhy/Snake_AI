@@ -1,9 +1,4 @@
-\begin{thebibliography}{1}
-
-\bibitem{sutton2018}
-Richard~S. Sutton and Andrew~G. Barto.
-\newblock {\em Reinforcement Learning: An Introduction}.
-\newblock MIT Press, Cambridge, MA, 2 edition, 2018.
+\begin{thebibliography}{10}
 
 \bibitem{mnih2015}
 Volodymyr Mnih, Koray Kavukcuoglu, David Silver, Andrei~A. Rusu, Joel Veness, Marc~G. Bellemare, Alex Graves, Martin Riedmiller, Andreas~K. Fidjeland, Georg Ostrovski, et~al.
@@ -40,6 +35,76 @@ Peter~E. Hart, Nils~J. Nilsson, and Bertram Raphael.
 \newblock A formal basis for the heuristic determination of minimum cost paths.
 \newblock {\em IEEE Transactions on Systems Science and Cybernetics}, 4(2):100--107, 1968.
 \newblock \href {https://doi.org/10.1109/TSSC.1968.300136} {\path{doi:10.1109/TSSC.1968.300136}}.
+
+\bibitem{sutton2018}
+Richard~S. Sutton and Andrew~G. Barto.
+\newblock {\em Reinforcement Learning: An Introduction}.
+\newblock MIT Press, Cambridge, MA, 2 edition, 2018.
+
+\bibitem{du2022alphasnake}
+Kevin Du, Ian Gemp, Yi~Wu, and Yingying Wu.
+\newblock {AlphaSnake}: Policy iteration on a nondeterministic {NP}-hard {Markov} decision process.
+\newblock arXiv:2211.09622, 2022.
+\newblock \href {https://doi.org/10.48550/arXiv.2211.09622} {\path{doi:10.48550/arXiv.2211.09622}}.
+
+\bibitem{schaul2016}
+Tom Schaul, John Quan, Ioannis Antonoglou, and David Silver.
+\newblock Prioritized experience replay.
+\newblock In {\em International Conference on Learning Representations (ICLR)}, 2016.
+\newblock \href {https://doi.org/10.48550/arXiv.1511.05952} {\path{doi:10.48550/arXiv.1511.05952}}.
+
+\bibitem{hessel2018}
+Matteo Hessel, Joseph Modayil, Hado van Hasselt, Tom Schaul, Georg Ostrovski, Will Dabney, Dan Horgan, Bilal Piot, Mohammad Azar, and David Silver.
+\newblock Rainbow: Combining improvements in deep reinforcement learning.
+\newblock In {\em Proceedings of the AAAI Conference on Artificial Intelligence}, volume~32, pages 3215--3222, 2018.
+\newblock \href {https://doi.org/10.1609/aaai.v32i1.11796} {\path{doi:10.1609/aaai.v32i1.11796}}.
+
+\bibitem{badia2020}
+Adri{\`a}~Puigdom{\`e}nech Badia, Bilal Piot, Steven Kapturowski, Pablo Sprechmann, Alex Vitvitskyi, Zhaohan~Daniel Guo, and Charles Blundell.
+\newblock Agent57: Outperforming the {Atari} human benchmark.
+\newblock In {\em Proceedings of the 37th International Conference on Machine Learning (ICML)}, volume 119 of {\em PMLR}, pages 507--517, 2020.
+\newblock \href {https://doi.org/10.48550/arXiv.2003.13350} {\path{doi:10.48550/arXiv.2003.13350}}.
+
+\bibitem{tesauro1995}
+Gerald Tesauro.
+\newblock Temporal difference learning and {TD-Gammon}.
+\newblock {\em Communications of the ACM}, 38(3):58--68, 1995.
+\newblock \href {https://doi.org/10.1145/203330.203343} {\path{doi:10.1145/203330.203343}}.
+
+\bibitem{berner2019}
+Christopher Berner, Greg Brockman, Brooke Chan, Vicki Cheung, Przemys{\l}aw D{\k{e}}biak, Christy Dennison, et~al.
+\newblock Dota 2 with large scale deep reinforcement learning.
+\newblock arXiv:1912.06680, 2019.
+\newblock \href {https://doi.org/10.48550/arXiv.1912.06680} {\path{doi:10.48550/arXiv.1912.06680}}.
+
+\bibitem{wei2018}
+Zhepei Wei, Di~Wang, Ming Zhang, Ah-Hwee Tan, Chunyan Miao, and You Zhou.
+\newblock Autonomous agents in {Snake} game via deep reinforcement learning.
+\newblock In {\em 2018 IEEE International Conference on Agents (ICA)}, pages 20--25. IEEE, 2018.
+\newblock \href {https://doi.org/10.1109/AGENTS.2018.8460004} {\path{doi:10.1109/AGENTS.2018.8460004}}.
+
+\bibitem{richter2025}
+David~J. Richter and Kyungbaek Kim.
+\newblock Assessing the impact of state-space complexity on an image based {DQN} via the game of {Snake}.
+\newblock In {\em International Conference on Artificial Intelligence in Information and Communication (ICAIIC)}, 2025.
+
+\bibitem{paszke2019}
+Adam Paszke, Sam Gross, Francisco Massa, Adam Lerer, James Bradbury, Gregory Chanan, et~al.
+\newblock {PyTorch}: An imperative style, high-performance deep learning library.
+\newblock In {\em Advances in Neural Information Processing Systems}, volume~32, pages 8024--8035, 2019.
+\newblock \href {https://doi.org/10.48550/arXiv.1912.01703} {\path{doi:10.48550/arXiv.1912.01703}}.
+
+\bibitem{towers2024}
+Mark Towers, Ariel Kwiatkowski, Jordan Terry, John~U. Balis, et~al.
+\newblock Gymnasium: A standard interface for reinforcement learning environments.
+\newblock arXiv:2407.17032, 2024.
+\newblock \href {https://doi.org/10.48550/arXiv.2407.17032} {\path{doi:10.48550/arXiv.2407.17032}}.
+
+\bibitem{raffin2021}
+Antonin Raffin, Ashley Hill, Adam Gleave, Anssi Kanervisto, Maximilian Ernestus, and Noah Dormann.
+\newblock {Stable-Baselines3}: Reliable reinforcement learning implementations.
+\newblock {\em Journal of Machine Learning Research}, 22(268):1--8, 2021.
+\newblock URL: \url{https://jmlr.org/papers/v22/20-1364.html}.
 
 \bibitem{pythonTkinter}
 {Python Software Foundation}.
