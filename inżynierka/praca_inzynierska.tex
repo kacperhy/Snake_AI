@@ -13,8 +13,13 @@
 \usepackage{weiiszablon}
 \usepackage{amssymb}
 \usepackage{array}
+\usepackage{float}   % [H] – rysunki i tabele dokładnie w miejscu wstawienia
 % kolumna tabeli wyrównana do lewej (bez rozciągania odstępów), np. L{3cm}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% polskie litery w listingach kodu
+\lstset{literate={ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1 {ń}{{\'n}}1
+  {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1 {Ą}{{\k{A}}}1 {Ć}{{\'C}}1
+  {Ę}{{\k{E}}}1 {Ł}{{\L{}}}1 {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1}
 
 \author{Kacper Hyliński}
 
@@ -41,9 +46,9 @@
 %%% promotor ze stopniami naukowymi po angielsku
 \supervisorEN{Roman Zajdel, DSc, Eng., Associate Professor}
 
-\abstract{Praca dotyczy zastosowania uczenia ze wzmocnieniem w grach komputerowych. Przedstawiono podstawy teoretyczne uczenia ze wzmocnieniem, przykłady jego wykorzystania w grach oraz przegląd algorytmów i bibliotek programistycznych. W części praktycznej zaimplementowano w języku Python agenta grającego w grę Snake z wykorzystaniem algorytmu Deep Q-Network w wariancie Double DQN. Opracowano środowisko gry w wersji graficznej oraz uproszczonej, przyspieszającej trening, a także reprezentację stanu w postaci 11 cech binarnych i funkcję nagrody z elementami kształtowania. Sieć neuronową zrealizowano w bibliotece PyTorch z możliwością prowadzenia treningu na procesorze graficznym.}
+\abstract{Praca dotyczy zastosowania uczenia ze wzmocnieniem w grach komputerowych. Przedstawiono podstawy teoretyczne uczenia ze wzmocnieniem, przykłady jego wykorzystania w grach oraz przegląd algorytmów i bibliotek programistycznych. W części praktycznej zaimplementowano w języku Python agenta grającego w grę Snake z wykorzystaniem algorytmu Deep Q-Network w wariancie Double DQN. Opracowano środowisko gry, reprezentację stanu w postaci 11 cech binarnych i funkcję nagrody z elementami kształtowania. Sieć neuronową zrealizowano w bibliotece PyTorch z możliwością prowadzenia treningu na procesorze graficznym. Jako punkt odniesienia zaimplementowano planer łączący algorytm A* z cyklem Hamiltona, a całość udostępniono w interfejsie graficznym.}
 
-\abstractEN{The thesis concerns the application of reinforcement learning in computer games. It presents the theoretical foundations of reinforcement learning, examples of its use in games, and a review of algorithms and software libraries. In the practical part, an agent playing the game Snake was implemented in Python using the Deep Q-Network algorithm in its Double DQN variant. A game environment was developed in a graphical version and a simplified version that accelerates training, together with a state representation of 11 binary features and a shaped reward function. The neural network was implemented in PyTorch with support for GPU training.}
+\abstractEN{The thesis concerns the application of reinforcement learning in computer games. It presents the theoretical foundations of reinforcement learning, examples of its use in games, and a review of algorithms and software libraries. In the practical part, an agent playing the game Snake was implemented in Python using the Deep Q-Network algorithm in its Double DQN variant. A game environment was developed, together with a state representation of 11 binary features and a shaped reward function. The neural network was implemented in PyTorch with support for GPU training. A planner combining the A* algorithm with a Hamiltonian cycle was implemented as a baseline, and the whole system is available through a graphical user interface.}
 
 \keywords{uczenie ze wzmocnieniem, Deep Q-Network, Double DQN, gra Snake, PyTorch}
 \keywordsEN{reinforcement learning, Deep Q-Network, Double DQN, Snake game, PyTorch}
@@ -72,8 +77,8 @@
 
 
 
-\clearpage
-
+\cleardoublepage
+\phantomsection
 \addcontentsline{toc}{section}{Literatura}
 \bibliographystyle{unsrturl}
 \bibliography{literatura}

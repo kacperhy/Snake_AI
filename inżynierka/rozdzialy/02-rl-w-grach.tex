@@ -28,7 +28,7 @@ W~grze Snake rozważanej w~niniejszej pracy elementy krotki~\eqref{eq:mdp} mają
 	\item epizod kończy się porażką po zderzeniu ze ścianą lub z~ciałem węża albo po przekroczeniu limitu ruchów bez zdobycia pożywienia, który zapobiega krążeniu w~kółko, oraz wygraną, gdy wąż wypełni całą planszę.
 \end{itemize}
 
-Wektor 11~cech nie zawiera wszystkich informacji o~stanie środowiska, dlatego różne stany mogą prowadzić do tego samego wektora. Przykładowo, gdy wąż porusza się w~prawo, a~pożywienie leży na tym samym wierszu przed głową, wektor cech jest taki sam niezależnie od tego, czy pożywienie znajduje się na sąsiednim polu, czy dwa pola dalej, mimo że ruch prosto daje w~pierwszym przypadku nagrodę $+10$, a~w~drugim $+0{,}1$. Stan $s_t$ widziany przez agenta spełnia więc własność Markowa tylko w~przybliżeniu, czego nie można poprawić zwiększeniem sieci neuronowej, ponieważ brakującej informacji nie ma w~danych wejściowych.
+Wektor 11~cech nie zawiera wszystkich informacji o~stanie środowiska, dlatego różne stany mogą prowadzić do tego samego wektora. Przykładowo, gdy wąż porusza się w~prawo, a~pożywienie leży na tym samym wierszu przed głową, wektor cech jest taki sam niezależnie od tego, czy pożywienie znajduje się na sąsiednim polu, czy dwa pola dalej, mimo że ruch prosto daje w~pierwszym przypadku nagrodę $+10$, a~w~drugim $+0{,}1$. Z~punktu widzenia agenta problem jest więc częściowo obserwowalny: na podstawie samego wektora cech nie można w~ogólności wyznaczyć nagrody ani następnego wektora cech. Ograniczenia tego nie usunie zwiększenie sieci neuronowej, ponieważ brakującej informacji nie ma w~danych wejściowych. Zwięzłą reprezentację wybrano mimo to świadomie, ze względu na szybkość uczenia (podrozdział~\ref{subsec:reprezentacja}).
 
 \subsubsection{Zwrot i~współczynnik dyskontowania}
 
@@ -89,7 +89,7 @@ Metody uczenia ze wzmocnieniem wykorzystywane w~praktyce, w~tym algorytm DQN~\ci
  
 Podstawowym elementem sieci jest sztuczny neuron, którego schemat przedstawiono na rysunku~\ref{fig:neuron}. Neuron otrzymuje $L$~sygnałów wejściowych $x_1, \ldots, x_L$, z~których każdy jest mnożony przez odpowiadającą mu wagę $w_j$. Ważone sygnały są sumowane wraz z~przesunięciem $b$.
  
-\begin{figure}[ht]
+\begin{figure}[H]
 	\centering
 	\begin{tikzpicture}[>=stealth, every node/.style={font=\small}]
 		\node (x1) at (0, 1.5) {$x_1$};
@@ -128,7 +128,7 @@ Sygnał wyjściowy neuronu powstaje przez podanie pobudzenia~\eqref{eq:pobudzeni
  
 Pojedynczy neuron realizuje jedynie proste odwzorowania. Większe możliwości daje połączenie neuronów w~warstwy, w~których wyjścia jednej warstwy stanowią wejścia następnej. Strukturę taką nazywa się siecią jednokierunkową wielowarstwową. Przykład sieci trójwarstwowej, w~której każdy neuron danej warstwy jest połączony ze wszystkimi neuronami warstwy następnej, przedstawiono na rysunku~\ref{fig:mlp}.
  
-\begin{figure}[ht]
+\begin{figure}[H]
 	\centering
 	\begin{tikzpicture}[>=stealth, every node/.style={font=\small},
 		neuron/.style={circle, draw, minimum size=6mm, inner sep=0pt}]
@@ -186,7 +186,7 @@ Popularną funkcją aktywacji jest ReLU, $f(z) = \max(0, z)$. Jej wadą jest zer
 \end{equation}
 W~bibliotece PyTorch domyślna wartość nachylenia wynosi $\lambda = 0{,}01$~\cite{pytorchLeakyReLU}. Przebieg funkcji~\eqref{eq:leaky} przedstawiono na rysunku~\ref{fig:leakyrelu}.
  
-\begin{figure}[ht]
+\begin{figure}[H]
 	\centering
 	\begin{tikzpicture}[>=stealth, scale=0.9, every node/.style={font=\small}]
 		\draw[->] (-3.2, 0) -- (3.4, 0) node[right] {$z$};
@@ -233,7 +233,7 @@ gdzie $\alpha \in (0, 1]$~-- współczynnik uczenia. Wyrażenie w~nawiasie kwadr
 
 Istotną cechą wzoru~\eqref{eq:qlearning} jest użycie maksimum po akcjach w~następnym stanie. Q-learning uczy się zatem wartości strategii zachłannej niezależnie od tego, jaką strategią agent faktycznie się porusza. Pozwala to zbierać doświadczenia strategią z~elementem losowości, np.\ strategią $\varepsilon$-zachłanną, w~której z~prawdopodobieństwem $\varepsilon$ wybierana jest akcja losowa, a~w~pozostałych przypadkach akcja o~największej wartości $Q$. Watkins i~Dayan wykazali, że przy odpowiednio malejącym współczynniku uczenia i~nieskończenie wielu odwiedzinach każdej pary stanu i~akcji algorytm jest zbieżny do optymalnej funkcji $Q^*$~\cite{watkins1992}.
 
-Metody tablicowe wymagają jednak osobnego wpisu dla każdej pary stanu i~akcji. W~grze Snake, jeżeli stan opisano by pełnym obrazem planszy $10 \times 10$, na której każde pole może być puste, zajęte przez węża lub przez pożywienie, liczba możliwych stanów byłaby rzędu $3^{100}$. Tablicy o~takim rozmiarze nie da się przechować ani wypełnić w~rozsądnym czasie. Ponadto metoda tablicowa nie uogólnia wiedzy: doświadczenie zebrane w~jednym stanie nie wpływa na ocenę stanów do niego podobnych. Problem ten rozwiązuje zastąpienie tablicy funkcją aproksymującą, którą w~metodach głębokiego uczenia ze wzmocnieniem jest sieć neuronowa.
+Metody tablicowe wymagają jednak osobnego wpisu dla każdej pary stanu i~akcji. W~grze Snake, jeżeli stan opisano by pełnym obrazem planszy $10 \times 10$, na której każde pole może być puste, zajęte przez węża lub przez pożywienie, liczba możliwych sposobów opisania planszy wynosiłaby $3^{100}$. Jest to górne ograniczenie liczby stanów, ponieważ większość takich opisów nie odpowiada żadnemu układowi, który może wystąpić w~grze. Tablicy o~takim rozmiarze nie da się przechować ani wypełnić w~rozsądnym czasie. Ponadto metoda tablicowa nie uogólnia wiedzy: doświadczenie zebrane w~jednym stanie nie wpływa na ocenę stanów do niego podobnych. Problem ten rozwiązuje zastąpienie tablicy funkcją aproksymującą, którą w~metodach głębokiego uczenia ze wzmocnieniem jest sieć neuronowa.
 
 \subsection{Algorytmy DQN i~Double DQN}
 \label{subsec:glebokie}
@@ -242,7 +242,7 @@ Metody tablicowe wymagają jednak osobnego wpisu dla każdej pary stanu i~akcji.
 
 Algorytm Deep Q-Network (DQN)~\cite{mnih2015} przybliża funkcję wartości akcji siecią neuronową $Q(s, a; \bm{\theta})$ o~parametrach $\bm{\theta}$. Sieć otrzymuje na wejściu stan i~zwraca jednocześnie wartości $Q$ dla wszystkich akcji, dzięki czemu wybór najlepszej akcji wymaga jednego obliczenia sieci. Bezpośrednie połączenie Q-learningu z~siecią neuronową prowadzi jednak do niestabilnego uczenia, ponieważ kolejne przejścia są silnie ze sobą skorelowane, a~wartość docelowa zmienia się wraz z~każdą aktualizacją sieci. Autorzy algorytmu DQN wprowadzili dwa mechanizmy rozwiązujące te problemy, przedstawione na rysunku~\ref{fig:dqn}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 	\centering
 	\begin{tikzpicture}[>=stealth, every node/.style={font=\small, align=center},
 		blok/.style={draw, rounded corners, minimum width=3.3cm, minimum height=1.1cm}]

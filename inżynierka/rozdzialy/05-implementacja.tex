@@ -3,9 +3,114 @@
 \label{sec:implementacja}
 
 \subsection{Implementacja środowiska gry}
+\label{subsec:impl-srodowisko}
+
+Reguły gry opisane w~podrozdziale~\ref{subsec:srodowisko} zaimplementowano w~klasie \kod{UproszczonySnake} modułu \kod{snake\_game.py}. Klasa nie zawiera kodu rysującego, dzięki czemu jedna rozgrywka wymaga jedynie prostych operacji na listach współrzędnych. Położenie segmentów węża, liczone od głowy, przechowywane jest jako lista współrzędnych pól w~pikselach, będących wielokrotnościami rozmiaru pola, a~bezwzględny kierunek ruchu -- jako element wyliczenia \kod{Kierunek}. Kolejne kierunki ponumerowano zgodnie z~ruchem wskazówek zegara (w~prawo, w~dół, w~lewo, w~górę), dzięki czemu skręt w~prawo odpowiada dodaniu jedynki do numeru kierunku, a~skręt w~lewo -- odjęciu jedynki, w~obu przypadkach modulo~4.
+
+Najważniejsze metody klasy to \kod{reset}, ustawiająca stan początkowy, oraz \kod{krok}, wykonująca jeden ruch w~kolejności opisanej w~podrozdziale~\ref{subsec:srodowisko} i~zwracająca nowy wektor cech, nagrodę, informację o~zakończeniu gry i~bieżący wynik. Po zakończeniu gry w~polu \kod{powód\_końca} zapisywana jest jego przyczyna: zderzenie, przekroczenie limitu ruchów albo wygrana. Gdy ruch kończy się zderzeniem, metoda cofa przesunięcie węża, dzięki czemu interfejs graficzny pokazuje ostatnie prawidłowe położenie węża. Metoda \kod{\_pobierz\_stan} wyznacza wektor cech z~tabeli~\ref{tab:cechy}, a~cechy zagrożenia oblicza tą samą funkcją, która rozstrzyga o~zderzeniu w~metodzie \kod{krok}. Metoda \kod{akcja\_do} zamienia kierunek bezwzględny na akcję względną. Korzystają z~niej planer A*, wyznaczający kolejne pole jako sąsiada głowy, oraz tryb gry dla człowieka, w~którym gracz naciska klawisze strzałek.
+
+Nowe pożywienie losowane jest spośród wszystkich pól planszy aż do trafienia na pole wolne. Do losowania można przekazać własny generator liczb losowych. Gry, które otrzymały generatory o~tym samym ziarnie, przebiegają przy tych samych decyzjach identycznie, niezależnie od innych gier rozgrywanych w~tym samym czasie, co wykorzystano przy ocenie agentów (podrozdział~\ref{subsec:proces-uczenia}).
+
 \subsection{Sieć neuronowa}
+\label{subsec:siec}
+
+Sieć przybliżającą funkcję wartości akcji zaimplementowano w~klasie \kod{QNetwork} modułu \kod{model.py} z~wykorzystaniem biblioteki PyTorch~\cite{paszke2019}. Jest to sieć w~pełni połączona z~trzema warstwami ukrytymi, której budowę przedstawiono w~tabeli~\ref{tab:siec}.
+
+\begin{table}[H]
+	\centering
+	\caption{Budowa sieci neuronowej agenta przy szerokości warstwy ukrytej równej 512}
+	\label{tab:siec}
+	\begin{tabular}{|l|c|c|L{4.6cm}|r|}
+		\hline
+		Warstwa & Wejścia & Wyjścia & Funkcja aktywacji i~porzucanie & Parametry \\
+		\hline
+		\kod{fc1} & 11 & 512 & LeakyReLU, porzucanie 20\% & 6\,144 \\
+		\hline
+		\kod{fc2} & 512 & 512 & LeakyReLU, porzucanie 20\% & 262\,656 \\
+		\hline
+		\kod{fc3} & 512 & 256 & LeakyReLU & 131\,328 \\
+		\hline
+		\kod{fc4} & 256 & 3 & brak & 771 \\
+		\hline
+		\multicolumn{4}{|r|}{Razem} & 400\,899 \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Wejściem sieci jest wektor 11~cech, a~wyjściem trzy wartości $Q$, po jednej dla każdej akcji. Warstwa wyjściowa nie ma funkcji aktywacji, ponieważ wartości $Q$ mogą być zarówno dodatnie, jak i~ujemne. W~warstwach ukrytych zastosowano funkcję LeakyReLU, która dla ujemnych argumentów zwraca je pomnożone przez $0{,}01$ zamiast zera~\cite{pytorchLeakyReLU}. Po dwóch pierwszych warstwach ukrytych umieszczono warstwy porzucania, które w~trybie uczenia zerują losowo wybrane wyjścia neuronów z~prawdopodobieństwem $0{,}2$, a~w~trybie oceny nie zmieniają danych~\cite{pytorchDocs}. Ich zadaniem jest ograniczenie dopasowania sieci do przypadkowych cech zebranych doświadczeń. Porzucanie działa wyłącznie przy obliczaniu straty i~gradientu. Przy wyborze akcji, zarówno w~czasie gry, jak i~przy wyznaczaniu wartości docelowej, sieć jest przełączana w~tryb oceny, dzięki czemu dla tego samego stanu zawsze wskazuje tę samą akcję. Wagi warstw ukrytych inicjalizowane są funkcją \kod{kaiming\_uniform\_}, a~wagi warstwy wyjściowej funkcją \kod{xavier\_uniform\_} z~modułu \kod{torch.nn.init}~\cite{pytorchDocs}.
+
 \subsection{Agent DQN}
+\label{subsec:agent}
+
+Agent DQN zaimplementowany w~module \kod{agent.py} składa się z~bufora doświadczeń, sieci głównej i~sieci docelowej o~budowie z~tabeli~\ref{tab:siec} oraz procedury uczenia. Wartości jego parametrów zestawiono w~tabeli~\ref{tab:hiperparametry}.
+
+\begin{table}[H]
+	\centering
+	\caption{Parametry agenta DQN (pliki \kod{config.py} i~\kod{agent.py})}
+	\label{tab:hiperparametry}
+	\begin{tabular}{|L{9.5cm}|r|}
+		\hline
+		Parametr & Wartość \\
+		\hline
+		współczynnik dyskontowania $\gamma$ & 0,99 \\
+		\hline
+		pojemność bufora doświadczeń $\mathcal{D}$ & 50\,000 \\
+		\hline
+		rozmiar partii przejść & 4\,096 \\
+		\hline
+		współczynnik uczenia optymalizatora AdamW & 0,0003 \\
+		\hline
+		współczynnik zaniku wag optymalizatora AdamW & 0,00001 \\
+		\hline
+		największa dopuszczalna norma gradientu & 1,0 \\
+		\hline
+		aktualizacja wag sieci głównej & co 2.~wywołanie \\
+		\hline
+		kopiowanie wag do sieci docelowej ($C$) & co 1\,000 wywołań \\
+		\hline
+		początkowa i~minimalna wartość $\varepsilon$ & 1,0 i~0,01 \\
+		\hline
+		mnożnik $\varepsilon$ po każdej aktualizacji wag & 0,999 \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Bufor doświadczeń zaimplementowano w~klasie \kod{BuforDoświadczeń} jako pięć tensorów, przechowujących stany, akcje, nagrody, stany następne i~znaczniki zakończenia epizodu. Tensory umieszczone są na tym samym urządzeniu co sieć, czyli na karcie graficznej, jeżeli jest dostępna. Nowe przejścia trafiają najpierw do listy w~pamięci operacyjnej i~są kopiowane do tensorów jedną operacją tuż przed losowaniem partii, zamiast osobno po każdym ruchu. Po zapełnieniu bufora nowe przejścia zastępują najstarsze. Partia losowana jest równomiernie, ze zwracaniem, a~uczenie rozpoczyna się dopiero wtedy, gdy bufor zawiera co najmniej tyle przejść, ile wynosi rozmiar partii.
+
+Akcje wybierane są strategią $\varepsilon$-zachłanną. Metoda \kod{pobierz\_akcje} obsługuje jednocześnie wiele gier: dla każdej z~nich osobno losuje, czy wykonać ruch losowy, a~stany pozostałych gier przekazuje do sieci w~jednym zapytaniu.
+
+Uczenie realizuje metoda \kod{ucz\_się}. Przy co drugim wywołaniu losuje ona partię przejść i~wykonuje jedną aktualizację wag sieci głównej. Najważniejszy fragment tej metody przedstawiono na listingu~\ref{lst:ucz-sie}.
+
+\begin{lstlisting}[language=Python, caption={Wyznaczenie wartości docelowej Double DQN i~aktualizacja wag (fragment metody \kod{DQNAgent.ucz\_się})}, label={lst:ucz-sie}]
+obecne_q = self.model(stany).gather(1, akcje.unsqueeze(1)).squeeze(1)
+
+# Double DQN: akcję wybiera sieć główna (bez porzucania), ocenia ją sieć docelowa
+następne_akcje = self._oceń_bez_porzucania(następne_stany).max(1)[1].unsqueeze(1)
+with torch.no_grad():
+    następne_q = self.model_docelowy(następne_stany).gather(1, następne_akcje).squeeze(1)
+    docelowe_q = nagrody + self.gamma * następne_q * (~zakończone)
+
+strata = self.criterion(obecne_q, docelowe_q)
+self.optimizer.zero_grad()
+strata.backward()
+torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+self.optimizer.step()
+\end{lstlisting}
+
+Kod z~listingu~\ref{lst:ucz-sie} odpowiada wzorowi~\eqref{eq:double-dqn}: sieć główna wybiera najlepszą akcję w~stanie następnym, a~jej wartość odczytywana jest z~sieci docelowej. Mnożenie przez zanegowany znacznik zakończenia pomija składnik zawierający $\gamma$ dla przejść kończących epizod, dla których wartością docelową jest sama nagroda. Funkcja straty \kod{SmoothL1Loss} z~domyślnym progiem równym~1 odpowiada funkcji Hubera określonej wzorem~\eqref{eq:huber}~\cite{pytorchDocs}. Przed krokiem optymalizatora gradient jest przycinany tak, aby jego norma, liczona łącznie dla wszystkich parametrów sieci, nie przekraczała~1~\cite{pytorchDocs}. Do aktualizacji wag zastosowano optymalizator AdamW dostępny w~bibliotece PyTorch~\cite{pytorchDocs}.
+
+Wywołania metody \kod{ucz\_się} są zliczane od początku treningu, a~wagi sieci głównej kopiowane są do sieci docelowej przy co tysięcznym wywołaniu, czyli, po zapełnieniu bufora, co 500~aktualizacji wag. Po każdej aktualizacji wag wartość $\varepsilon$ mnożona jest przez $0{,}999$, aż do osiągnięcia wartości minimalnej $0{,}01$, co następuje po około 4\,600~aktualizacjach.
+
+Metody \kod{save} i~\kod{wczytaj} zapisują i~odczytują model w~pliku z~rozszerzeniem \kod{.pth}. Plik zawiera wagi sieci głównej, stan optymalizatora, bieżącą wartość $\varepsilon$, liczbę wywołań procedury uczenia oraz wymiary sieci. Sieć docelowa nie jest zapisywana, lecz po wczytaniu modelu tworzona jako kopia sieci głównej. Jeżeli plik zawiera sieć o~innej szerokości warstwy ukrytej niż ustawiona w~pliku \kod{config.py}, sieci są przebudowywane do wymiarów z~pliku, dzięki czemu można wczytać modele wytrenowane przy innych ustawieniach.
+
 \subsection{Proces uczenia}
+\label{subsec:proces-uczenia}
+
+Doświadczenia zbiera funkcja \kod{uruchom\_epizody} z~modułu \kod{training.py}, która rozgrywa jednocześnie zadaną liczbę gier. W~każdym kroku stany wszystkich trwających gier przekazywane są do metody \kod{pobierz\_akcje} agenta, dzięki czemu sieć wykonuje jedno obliczenie dla całej grupy stanów zamiast osobnego obliczenia dla każdej gry. Przy uczeniu na karcie graficznej zmniejsza to liczbę kosztownych operacji przesyłania danych między pamięcią operacyjną a~pamięcią karty. Każde przejście zapisywane jest wraz ze znacznikiem zakończenia epizodu. Dla każdej gry funkcja zwraca wynik, liczbę ruchów i~przyczynę zakończenia. Gra, która osiągnie limit 10\,000~ruchów, jest przerywana, a~jej ostatnie przejście nie jest oznaczane jako końcowe (podrozdział~\ref{subsec:glebokie}). Gry przerwane przyciskiem zatrzymania nie są zaliczane do rozegranych epizodów.
+
+Interfejs graficzny udostępnia dwa tryby treningu, opisane w~podrozdziale~\ref{subsec:gui}. W~treningu w~tle agent rozgrywa porcję gier funkcją \kod{uruchom\_epizody}, zapisuje zebrane przejścia w~buforze, a~następnie wywołuje metodę \kod{ucz\_się} tyle razy, ile zebrano przejść, lecz nie więcej niż 2\,000~razy. W~treningu z~podglądem agent rozgrywa jedną widoczną grę, a~metodę \kod{ucz\_się} wywołuje po każdym ruchu.
+
+Do badań opisanych w~rozdziale~\ref{sec:wyniki} przygotowano skrypt \kod{eksperymenty.py}, który korzysta z~tych samych funkcji co trening w~tle, ale nie wymaga interfejsu graficznego. Skrypt przyjmuje ziarno generatorów liczb losowych, od którego zależą początkowe wagi sieci, decyzje losowe agenta i~rozmieszczenie pożywienia w~grach treningowych. Co ustaloną liczbę epizodów agent rozgrywa serię gier walidacyjnych z~wyłączonymi ruchami losowymi, w~których pożywienie losowane jest z~generatorów o~stałych ziarnach. Model, który uzyskał w~nich najwyższy średni wynik, zapisywany jest w~osobnym pliku, ponieważ średnia z~takich gier lepiej opisuje jakość strategii niż pojedynczy rekord uzyskany w~czasie treningu, gdy agent część ruchów wykonuje losowo. Ocena wytrenowanych modeli i~planera A* również odbywa się na grach o~stałych ziarnach, dzięki czemu obie metody rozpoczynają gry od takiego samego rozmieszczenia pożywienia.
 
 \subsection{Interfejs graficzny}
 \label{subsec:gui}
@@ -16,7 +121,7 @@ Aby umożliwić obsługę wszystkich funkcji aplikacji bez korzystania z~konsoli
 
 Widok okna aplikacji przedstawiono na rysunku~\ref{fig:gui}. Okno podzielono na pięć obszarów. W~nagłówku wyświetlana jest nazwa aplikacji oraz nazwy wykrytego procesora i~karty graficznej wraz z~ilością jej pamięci, dzięki czemu przy porównywaniu czasów treningu od razu widać, na jakim sprzęcie zostały uzyskane. Lewą, największą część okna zajmuje plansza gry, na której na bieżąco wyświetlany jest stan rozgrywki. Pod planszą umieszczono listę zapisanych modeli, a~u~dołu okna pasek stanu z~komunikatami o~przebiegu działania. Prawą część stanowi panel sterowania z~trzema zakładkami, odpowiadającymi trzem trybom pracy aplikacji: agentowi DQN, algorytmowi A* oraz grze sterowanej przez człowieka.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 	\centering
 	\includegraphics[width=\textwidth]{figures/GUI.png}
 	\caption{Okno aplikacji z~otwartą zakładką DQN. Źródło: opracowanie własne}
@@ -52,7 +157,7 @@ Zakładka Gracz umożliwia samodzielną grę za pomocą klawiszy strzałek lub W
 
 Trening agenta trwa od kilku minut do kilku godzin. Gdyby był wykonywany w~tym samym wątku co interfejs, okno przestałoby reagować na działania użytkownika. Dlatego trening, testowanie i~działanie algorytmu A* uruchamiane są w~osobnym wątku roboczym. Interpreter Tcl/Tk, z~którego korzysta biblioteka Tkinter, jest związany z~wątkiem, w~którym został utworzony, a~wywołania z~innych wątków są przekazywane do niego przez kolejkę zdarzeń~\cite{pythonTkinter}. Aby uniknąć wzajemnego blokowania się wątków, przyjęto zasadę, że elementy interfejsu modyfikuje wyłącznie wątek główny. Komunikację między wątkami zorganizowano więc za pomocą trzech mechanizmów, przedstawionych na rysunku~\ref{fig:gui-watki}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 	\centering
 	\begin{tikzpicture}[>=stealth, every node/.style={font=\small, align=center},
 		blok/.style={draw, minimum width=3.4cm, minimum height=6cm},
@@ -78,9 +183,13 @@ Wątek roboczy po każdym epizodzie umieszcza w~kolejce statystyki, takie jak wy
 \begin{lstlisting}[language=Python, caption={Okresowe odświeżanie interfejsu (fragment metody \kod{App.\_poll})}, label={lst:poll}]
 def _poll(self):
     self._tick += 1
+    panel = self._panele[self._active_mode]
     while not self.sq.empty():
         d = self.sq.get_nowait()
-        ...
+        if d.get('done'):              # wątek zakończył pracę
+            self._zakończ(d.get('zapisane'))
+        else:                          # statystyki kolejnego epizodu
+            panel.update_stats(d)
     if self._active:
         with self.glock:
             gs = self.game_state

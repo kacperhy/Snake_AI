@@ -15,7 +15,7 @@ Pierwszym agentem, który w~tym środowisku osiągnął w~wielu grach poziom por
 
 Kolejne prace rozwijały algorytm DQN, rozwiązując jego poszczególne słabości. Double DQN~\cite{vanhasselt2016} ograniczył przeszacowanie wartości akcji. Priorytetowy bufor doświadczeń~\cite{schaul2016} losuje częściej te przejścia, dla których błąd sieci jest największy, zamiast losować wszystkie przejścia z~jednakowym prawdopodobieństwem. Według autorów algorytm DQN z~takim buforem osiągnął lepsze wyniki niż z~buforem o~równomiernym losowaniu w~41~z~49~gier Atari~\cite{schaul2016}.
 
-Algorytm Rainbow~\cite{hessel2018} łączy w~jednym agencie sześć rozszerzeń algorytmu DQN, w~tym Double DQN i~priorytetowy bufor doświadczeń. W~grach Atari osiągnął medianę wyniku znormalizowanego względem człowieka równą 223\%, wyraźnie wyższą niż każde z~rozszerzeń zastosowane osobno~\cite{hessel2018}.
+Algorytm Rainbow~\cite{hessel2018} łączy w~jednym agencie sześć rozszerzeń algorytmu DQN, w~tym Double DQN i~priorytetowy bufor doświadczeń. W~grach Atari osiągnął medianę wyniku znormalizowanego względem człowieka równą 223\% przy rozpoczynaniu każdej gry od losowej liczby ruchów bez akcji, wyraźnie wyższą niż każde z~rozszerzeń zastosowane osobno~\cite{hessel2018}.
 
 Agent57~\cite{badia2020} jako pierwszy przewyższył wzorcowy wynik człowieka we wszystkich 57~grach Atari. Wykorzystuje on rodzinę strategii o~różnym stopniu eksploracji oraz mechanizm, który w~trakcie uczenia wybiera, której z~nich używać~\cite{badia2020}.
 
@@ -46,7 +46,7 @@ Wpływ reprezentacji stanu na uczenie zbadali Richter i~Kim~\cite{richter2025}, 
 
 Du i~in.~\cite{du2022alphasnake} zastosowali do gry Snake algorytm AlphaZero, łączący sieć neuronową z~przeszukiwaniem drzewa ruchów. Aby porównać prace wykorzystujące plansze różnej wielkości, autorzy wyrazili wynik jako stosunek średniej długości węża na końcu gry do liczby pól planszy. Zestawione przez nich wyniki przedstawiono w~tabeli~\ref{tab:snake-literatura}.
 
-\begin{table}[ht]
+\begin{table}[H]
 	\caption{Wyniki wybranych rozwiązań dla gry Snake, wyrażone jako średni stopień zapełnienia planszy na końcu gry~\cite{du2022alphasnake}}
 	\centering
 	\begin{tabular}{|L{6cm}|c|c|}
@@ -70,7 +70,7 @@ Z~tabeli~\ref{tab:snake-literatura} wynika, że rozwiązanie oparte na algorytmi
 
 Implementacja algorytmów uczenia ze wzmocnieniem jest zwykle oparta na bibliotekach programistycznych języka Python, które można podzielić na trzy grupy. Pierwszą stanowią biblioteki obliczeń na tensorach z~automatycznym różniczkowaniem, służące do budowy i~uczenia sieci neuronowych. Drugą grupę tworzą biblioteki definiujące jednolity sposób komunikacji agenta ze środowiskiem, a~trzecią biblioteki zawierające gotowe implementacje algorytmów. Najważniejsze biblioteki zestawiono w~tabeli~\ref{tab:biblioteki}.
 
-\begin{table}[ht]
+\begin{table}[H]
 	\caption{Wybrane biblioteki wspierające uczenie ze wzmocnieniem}
 	\centering
 	\begin{tabular}{|L{2.9cm}|L{3.6cm}|L{7.6cm}|}
@@ -97,7 +97,7 @@ Stable-Baselines3~\cite{raffin2021} zawiera implementacje algorytmów porównane
 
 Najważniejsze cechy omówionych rozwiązań zestawiono w~tabeli~\ref{tab:porownanie-rozwiazan}.
 
-\begin{table}[ht]
+\begin{table}[H]
 	\caption{Zestawienie omówionych rozwiązań wykorzystujących uczenie ze wzmocnieniem w~grach}
 	\centering
 	\begin{tabular}{|L{4cm}|L{3cm}|L{4.5cm}|L{3cm}|}
@@ -116,7 +116,7 @@ Najważniejsze cechy omówionych rozwiązań zestawiono w~tabeli~\ref{tab:porown
 		\hline
 		Wei i~in.~\cite{wei2018} & Snake & DQN z~siecią splotową & obraz planszy \\
 		\hline
-		AlphaSnake~\cite{du2022alphasnake} & Snake & AlphaZero & stan planszy \\
+		AlphaZero~\cite{du2022alphasnake} & Snake & sieć neuronowa z~przeszukiwaniem drzewa ruchów & stan planszy \\
 		\hline
 	\end{tabular}
 	\label{tab:porownanie-rozwiazan}

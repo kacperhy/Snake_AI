@@ -2,7 +2,117 @@
 \section{Projekt systemu}
 \label{sec:projekt}
 
+W~rozdziale opisano założenia projektowe systemu: reguły środowiska gry, sposób przedstawienia stanu gry agentowi, funkcję nagrody oraz podział aplikacji na moduły. Sposób realizacji tych założeń w~kodzie omówiono w~rozdziale~\ref{sec:implementacja}.
+
 \subsection{Środowisko gry Snake}
+\label{subsec:srodowisko}
+
+Plansza gry jest prostokątną siatką pól. W~aplikacji stosowane są plansze kwadratowe o~parzystym boku (podrozdział~\ref{subsec:gui}), jednak reguły gry nie zależą od kształtu planszy. Na początku każdej rozgrywki wąż składa się z~trzech segmentów ułożonych poziomo w~środkowym wierszu planszy, z~głową w~środkowej kolumnie, i~porusza się w~prawo. Pożywienie umieszczane jest na losowo wybranym wolnym polu.
+
+Agent wybiera jedną z~trzech akcji określonych względem bieżącego kierunku ruchu: ruch prosto, skręt w~prawo albo skręt w~lewo. W~porównaniu z~czterema kierunkami bezwzględnymi takie określenie akcji wyklucza zawrócenie węża o~$180^{\circ}$, które zawsze kończyłoby się zderzeniem z~własnym ciałem, i~zmniejsza liczbę wyjść sieci neuronowej do trzech.
+
+Pojedynczy ruch przebiega w~następującej kolejności:
+\begin{enumerate}
+	\item głowa węża przesuwa się o~jedno pole w~nowym kierunku;
+	\item jeżeli głowa nie trafiła na pole z~pożywieniem, ostatni segment węża opuszcza swoje pole, dzięki czemu głowa może wejść na pole zwalniane w~tym samym ruchu przez ogon;
+	\item wyjście głowy poza planszę lub wejście na pole zajęte przez ciało węża kończy grę porażką;
+	\item jeżeli głowa trafiła na pole z~pożywieniem, gracz otrzymuje punkt, wąż wydłuża się o~jeden segment, a~licznik ruchów od ostatniego zdobycia pożywienia jest zerowany; gdy wąż zajmuje wszystkie pola planszy, gra kończy się wygraną, w~przeciwnym razie na wolnym polu pojawia się nowe pożywienie;
+	\item jeżeli wąż nie zdobył pożywienia, a~licznik ruchów od ostatniego zdobycia pożywienia przekroczył limit, gra kończy się porażką.
+\end{enumerate}
+
+Limit ruchów bez zdobycia pożywienia zapobiega sytuacji, w~której agent bez końca krąży po planszy. Jego wartość zależy od bieżącej długości węża $L$ zgodnie ze wzorem~\eqref{eq:limit-glodu}:
+\begin{equation}
+	L_{\max}(L) =
+	\begin{cases}
+		100 \cdot L, & L \le 10, \\
+		50 \cdot L, & L > 10,
+	\end{cases}
+	\label{eq:limit-glodu}
+\end{equation}
+gdzie $L_{\max}$~-- największa dopuszczalna liczba ruchów od ostatniego zdobycia pożywienia. Ponieważ limit sprawdzany jest wyłącznie w~ruchach, w~których wąż nie zdobywa pożywienia, ruch zakończony zjedzeniem pożywienia zawsze zostaje zaliczony. Niezależnie od reguł gry proces uczenia może przerwać rozgrywkę po ustalonej liczbie ruchów (podrozdział~\ref{subsec:proces-uczenia}). Takie przerwanie nie jest traktowane jako zakończenie epizodu (podrozdział~\ref{subsec:glebokie}).
+
 \subsection{Reprezentacja stanu}
+\label{subsec:reprezentacja}
+
+Agent nie otrzymuje obrazu planszy, lecz wektor 11~cech binarnych wyznaczanych z~pełnego stanu gry. Znaczenie poszczególnych cech przedstawiono w~tabeli~\ref{tab:cechy}.
+
+\begin{table}[H]
+	\centering
+	\caption{Cechy tworzące stan widziany przez agenta}
+	\label{tab:cechy}
+	\begin{tabular}{|c|L{12cm}|}
+		\hline
+		Indeks & Cecha (wartość 1, gdy warunek jest spełniony) \\
+		\hline
+		0, 1, 2 & ruch odpowiednio prosto, w~prawo i~w~lewo zakończyłby grę zderzeniem \\
+		\hline
+		3, 4, 5, 6 & wąż porusza się odpowiednio w~lewo, w~prawo, w~górę i~w~dół \\
+		\hline
+		7, 8, 9, 10 & pożywienie znajduje się odpowiednio na lewo od głowy, na prawo od głowy, powyżej głowy i~poniżej głowy \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Cechy 0--2 opisują zagrożenie w~kierunkach określonych względem ruchu węża, tak samo jak akcje. Zagrożeniem jest pole poza planszą oraz pole zajęte przez ciało węża, z~wyjątkiem pola ogona, który w~tym samym ruchu opuści swoje miejsce, o~ile wąż nie zdobędzie pożywienia. Cechy zagrożenia są więc wyznaczane według tych samych reguł co zderzenie opisane w~podrozdziale~\ref{subsec:srodowisko}. Cechy 3--6 kodują bezwzględny kierunek ruchu, przy czym zawsze dokładnie jedna z~nich ma wartość~1. Cechy 7--10 określają położenie pożywienia względem głowy w~poziomie i~w~pionie, więc jednocześnie mogą mieć wartość~1 co najwyżej dwie z~nich.
+
+Liczba cech nie zależy od rozmiaru planszy, dlatego ta sama architektura sieci może być stosowana na planszach różnej wielkości. Zwięzłe dane wejściowe pozwalają też zastosować niewielką sieć w~pełni połączoną zamiast sieci splotowej przetwarzającej obraz (podrozdział~\ref{subsec:uzasadnienie}). Ceną tego wyboru jest utrata informacji: wektor cech nie opisuje kształtu ciała węża poza polami sąsiadującymi z~głową ani odległości od pożywienia, przez co różne stany gry mogą prowadzić do tego samego wektora (podrozdział~\ref{subsec:podstawy-rl}).
+
 \subsection{Funkcja nagrody}
+\label{subsec:nagroda}
+
+Nagrody przyznawane agentowi za poszczególne zdarzenia zestawiono w~tabeli~\ref{tab:nagrody}.
+
+\begin{table}[H]
+	\centering
+	\caption{Nagrody przyznawane agentowi}
+	\label{tab:nagrody}
+	\begin{tabular}{|L{10.5cm}|c|}
+		\hline
+		Zdarzenie & Nagroda \\
+		\hline
+		zdobycie pożywienia, także ostatniego, wypełniającego planszę & $+10$ \\
+		\hline
+		zakończenie gry porażką (zderzenie lub przekroczenie limitu ruchów) & $-10$ \\
+		\hline
+		ruch zmniejszający odległość Manhattan między głową a~pożywieniem & $+0{,}1$ \\
+		\hline
+		ruch zwiększający odległość Manhattan między głową a~pożywieniem & $-0{,}1$ \\
+		\hline
+	\end{tabular}
+\end{table}
+
+Nagrody $+10$ i~$-10$ wynikają bezpośrednio z~celu gry. Same w~sobie są jednak rzadkie: na początku uczenia, gdy agent porusza się przypadkowo, pożywienie zdobywa sporadycznie, a~sygnał o~tym, które ruchy przybliżają go do celu, otrzymuje dopiero po wielu krokach. Dlatego w~każdym ruchu, który nie kończy gry i~w~którym wąż nie zdobywa pożywienia, przyznawana jest dodatkowa niewielka nagroda zależna od zmiany odległości Manhattan od pożywienia. Ponieważ w~jednym ruchu głowa przesuwa się o~jedno pole w~poziomie albo w~pionie, odległość ta zmienia się zawsze dokładnie o~jedno pole, więc dodatkowa nagroda wynosi zawsze $+0{,}1$ albo $-0{,}1$. Jej wartość jest sto razy mniejsza od nagrody za pożywienie, aby nie przesłaniała głównego celu gry.
+
 \subsection{Architektura systemu}
+\label{subsec:architektura}
+
+Aplikację podzielono na moduły języka Python o~jasno określonych zadaniach. Zależności między nimi przedstawiono na rysunku~\ref{fig:architektura}.
+
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[>=stealth, every node/.style={font=\small, align=center},
+		modul/.style={draw, rounded corners, minimum width=3.0cm, minimum height=0.95cm}]
+		\node[modul] (main) at (0, 0) {\kod{main.py}};
+		\node[modul] (gui) at (0, -1.7) {\kod{gui\_tk.py}\\interfejs graficzny};
+		\node[modul] (dzien) at (-5.4, -3.6) {\kod{dziennik.py}\\zapis przebiegu};
+		\node[modul] (astar) at (-1.8, -3.6) {\kod{astar.py}\\planer A*};
+		\node[modul] (train) at (1.8, -3.6) {\kod{training.py}\\zbieranie gier};
+		\node[modul] (agent) at (5.4, -3.6) {\kod{agent.py}\\agent DQN, bufor};
+		\node[modul] (gra) at (0, -5.6) {\kod{snake\_game.py}\\środowisko gry};
+		\node[modul] (model) at (5.4, -5.6) {\kod{model.py}\\sieć neuronowa};
+		\draw[->] (main) -- (gui);
+		\draw[->] (gui) -- (dzien.north);
+		\draw[->] (gui) -- (astar.north);
+		\draw[->] (gui) -- (train.north);
+		\draw[->] (gui) -- (agent.north);
+		\draw[->] (gui) -- (gra);
+		\draw[->] (astar) -- (gra);
+		\draw[->] (train) -- (gra);
+		\draw[->] (train) -- (agent);
+		\draw[->] (agent) -- (model);
+	\end{tikzpicture}
+	\caption{Zależności między modułami aplikacji (strzałka prowadzi od modułu korzystającego do modułu wykorzystywanego). Źródło: opracowanie własne}
+	\label{fig:architektura}
+\end{figure}
+
+Moduł \kod{snake\_game.py} zawiera jedyną w~aplikacji implementację reguł gry, z~której korzystają zarówno trening i~ocena agenta DQN, jak i~planer A* oraz tryb gry dla człowieka. Moduł \kod{model.py} definiuje sieć neuronową, a~moduł \kod{agent.py} -- agenta DQN wraz z~buforem doświadczeń. Moduł \kod{training.py} rozgrywa wiele gier jednocześnie i~zbiera z~nich doświadczenia, \kod{astar.py} zawiera planer A* z~cyklem Hamiltona, a~\kod{dziennik.py} zapisuje przebieg treningu do plików. Moduł \kod{gui\_tk.py} łączy te elementy w~interfejs graficzny uruchamiany przez \kod{main.py}. Wszystkie moduły odczytują wspólne parametry z~pliku \kod{config.py}, którego dla czytelności nie zaznaczono na rysunku. Na rysunku pominięto także skrypt \kod{eksperymenty.py} z~katalogu \kod{badania}, który zamiast interfejsu graficznego korzysta z~tych samych modułów do treningu i~oceny agentów na potrzeby badań opisanych w~rozdziale~\ref{sec:wyniki}.
