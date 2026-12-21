@@ -986,7 +986,8 @@ class App(tk.Tk):
                          epsilon=self.agent.epsilon, loss=loss))
 
     def _zapisz_final(self):
-        self._dziennik.zamknij()
+        self._dziennik.zamknij('przerwany przyciskiem Stop' if self.stop_ev.is_set()
+                               else 'zakończony')
         self.agent.save(self._plik_final)
         pliki = (self._plik_best, self._plik_final)
         self.sq.put({'done': True, 'zapisane': ', '.join(

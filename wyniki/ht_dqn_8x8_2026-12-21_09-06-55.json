@@ -1,0 +1,23 @@
+{
+  "utworzono": "2026-12-21T09:06:55",
+  "tryb": "trening w tle",
+  "siatka": 8,
+  "epizody": 100000,
+  "gier_rownolegle": 128,
+  "urzadzenie": "cuda",
+  "ROZMIAR_BUFORA_DOŚWIADCZEŃ": 50000,
+  "ROZMIAR_UKRYTY": 512,
+  "WSPÓŁCZYNNIK_UCZENIA": 0.0003,
+  "ROZMIAR_PARTII": 4096,
+  "GAMMA": 0.99,
+  "EPSILON_START": 1.0,
+  "EPSILON_MIN": 0.01,
+  "SPADEK_EPSILON": 0.999,
+  "ITERACJE_UCZENIA": 2000,
+  "RANDOM_SEED": 42,
+  "commit": "22d0bd5",
+  "niezatwierdzone_zmiany_py": true,
+  "zakonczono": "2026-12-21T09:14:35",
+  "epizody_zapisane": 23296,
+  "powod_zatrzymania": "przerwany przyciskiem Stop"
+}

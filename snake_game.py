@@ -26,7 +26,22 @@ class UproszczonySnake:
     Współrzędne są w pikselach (wielokrotności rozmiar_bloku).
     Akcje są względne: 0 = prosto, 1 = skręt w prawo, 2 = skręt w lewo.
     """
-    def __init__(self, szerokość=SZEROKOŚĆ_OKNA, wysokość=WYSOKOŚĆ_OKNA, rozmiar_bloku=ROZMIAR_BLOKU):
+    def __init__(self, szerokość=SZEROKOŚĆ_OKNA, wysokość=WYSOKOŚĆ_OKNA, rozmiar_bloku=ROZMIAR_BLOKU,
+                 rng=None):
+        """
+        Args:
+            rng (random.Random): Własny generator do losowania pożywienia.
+                Gry z osobnymi generatorami o tych samych ziarnach przebiegają
+                identycznie niezależnie od innych gier. Domyślnie wspólny
+                moduł `random` (trening w GUI).
+        """
+        kolumny, wiersze = szerokość // rozmiar_bloku, wysokość // rozmiar_bloku
+        if kolumny < 4 or wiersze < 1:
+            # Wąż startuje w środkowej kolumnie i zajmuje dwie kolumny na lewo
+            # od głowy, więc potrzeba co najmniej 4 kolumn (i wolnego pola na pożywienie).
+            raise ValueError(f'Plansza {kolumny}x{wiersze} jest za mała (min. 4 kolumny).')
+        # random._inst to generator, z którego korzystają funkcje modułu random
+        self.rng = rng if rng is not None else random._inst
         self.szerokość = szerokość
         self.wysokość = wysokość
         self.rozmiar_bloku = rozmiar_bloku
@@ -54,8 +69,8 @@ class UproszczonySnake:
     def _umieść_jedzenie(self):
         """Losowe pole planszy, które nie jest zajęte przez węża."""
         while True:
-            self.jedzenie = [random.randint(0, self.max_x) * self.rozmiar_bloku,
-                             random.randint(0, self.max_y) * self.rozmiar_bloku]
+            self.jedzenie = [self.rng.randint(0, self.max_x) * self.rozmiar_bloku,
+                             self.rng.randint(0, self.max_y) * self.rozmiar_bloku]
             if self.jedzenie not in self.snake:
                 break
 

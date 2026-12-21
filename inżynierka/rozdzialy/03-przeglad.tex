@@ -63,7 +63,7 @@ Du i~in.~\cite{du2022alphasnake} zastosowali do gry Snake algorytm AlphaZero, ł
 	\label{tab:snake-literatura}
 \end{table}
 
-Z~tabeli~\ref{tab:snake-literatura} wynika, że rozwiązanie oparte na algorytmie DQN zapełnia jedynie niewielką część planszy, natomiast metody bardziej złożone, w~tym algorytm AlphaZero korzystający z~przeszukiwania drzewa ruchów, zbliżają się do wygrywania gry. Algorytm AlphaZero na planszy $10 \times 10$ wygrał 944~z~1000~gier~\cite{du2022alphasnake}. Należy jednak zaznaczyć, że porównywane prace różnią się rozmiarem planszy, funkcją nagrody i~sposobem oceny, dlatego wyniki z~tabeli~\ref{tab:snake-literatura} pozwalają jedynie na orientacyjne porównanie.
+Z~tabeli~\ref{tab:snake-literatura} wynika, że rozwiązanie oparte na algorytmie DQN zapełnia jedynie niewielką część planszy, natomiast metody bardziej złożone, w~tym algorytm AlphaZero korzystający z~przeszukiwania drzewa ruchów, zbliżają się do wygrywania gry. Należy odróżnić tę miarę od odsetka wygranych gier: algorytm AlphaZero na planszy $10 \times 10$ wygrał 944~z~1000~gier, przy limicie 1200~ruchów na grę~\cite{du2022alphasnake}. W~tym samym limicie strategia polegająca wyłącznie na podążaniu cyklem Hamiltona nie wygrała żadnej z~1000~gier~\cite{du2022alphasnake}. Należy jednak zaznaczyć, że porównywane prace różnią się rozmiarem planszy, funkcją nagrody i~sposobem oceny, dlatego wyniki z~tabeli~\ref{tab:snake-literatura} pozwalają jedynie na orientacyjne porównanie.
 
 \subsection{Biblioteki uczenia ze wzmocnieniem}
 \label{subsec:biblioteki}

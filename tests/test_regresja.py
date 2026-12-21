@@ -83,6 +83,7 @@ def test_cecha_zagrożenia_zgodna_z_krokiem():
 
 def test_głód():
     g = _gra(10)
+    g.jedzenie = [0, 0]                       # poza pętlą, po której krąży wąż
     for krok in range(1, 1000):
         _, nagroda, koniec, _ = g.krok(1)     # ciągle w prawo = kręcenie się w kółko
         if koniec:
@@ -142,15 +143,72 @@ def test_zapis_i_odczyt():
     assert torch.allclose(q1, q2)
 
 
-def test_walidacja_nie_zmienia_generatora():
+class _OmijajPrzeszkody:
+    """Prosta stała polityka: pierwszy kierunek bez zagrożenia (zjada część pożywienia)."""
+    def pobierz_akcje_zachłannie(self, stany):
+        return [next((i for i in (0, 1, 2) if not s[i]), 0) for s in stany]
+
+    def pobierz_akcje(self, stany):
+        return self.pobierz_akcje_zachłannie(stany)
+
+
+def test_walidacja_powtarzalna_i_niezależna():
+    """Przypadek z recenzji: dwie walidacje muszą dać identyczne gry, także po zjedzeniu pożywienia."""
     from eksperymenty import gry_walidacyjne, parametry_gry
-    agent = _agent()
-    random.seed(5)
-    przed = random.getstate()
-    w1 = gry_walidacyjne(agent, parametry_gry(8), 3, maks_kroków=200)
-    assert random.getstate() == przed
-    w2 = gry_walidacyjne(agent, parametry_gry(8), 3, maks_kroków=200)
-    assert w1 == w2                            # te same ziarna i wagi = te same gry
+    for ziarno in (5, 42):
+        random.seed(ziarno)
+        przed = random.getstate()
+        w1 = gry_walidacyjne(_OmijajPrzeszkody(), parametry_gry(8), 20, maks_kroków=200)
+        assert random.getstate() == przed
+        w2 = gry_walidacyjne(_OmijajPrzeszkody(), parametry_gry(8), 20, maks_kroków=200)
+        assert w1 == w2
+        assert any(g['wynik'] > 0 for g in w1)  # test obejmuje losowanie po zjedzeniu
+    # gra nr 0 przebiega tak samo samodzielnie i w grupie 20 gier
+    sama = gry_walidacyjne(_OmijajPrzeszkody(), parametry_gry(8), 1, maks_kroków=200)
+    assert sama[0] == w1[0]
+
+
+def test_kolektor_z_ziarnami_powtarzalny():
+    p = dict(szerokość=8 * B, wysokość=8 * B, rozmiar_bloku=B)
+    a = uruchom_epizody(_OmijajPrzeszkody(), p, 6, maks_kroków=300, ziarna=list(range(6)))
+    b = uruchom_epizody(_OmijajPrzeszkody(), p, 6, maks_kroków=300, ziarna=list(range(6)))
+    assert a[1] == b[1] and len(a[0]) == len(b[0])
+
+
+def test_za_mała_plansza():
+    for kolumny, wiersze in ((3, 3), (1, 1), (3, 10)):
+        try:
+            UproszczonySnake(kolumny * B, wiersze * B, B)
+        except ValueError:
+            continue
+        raise AssertionError(f'{kolumny}x{wiersze} powinno być odrzucone')
+    UproszczonySnake(4 * B, 1 * B, B)       # najmniejsza dopuszczalna
+
+
+def test_cli_pięć_gier_w_grupach_po_cztery():
+    """Krótki trening z konsoli: 5 epizodów w grupach po 4 = 5 wierszy CSV i 3 pliki modeli."""
+    import contextlib, csv, io, json
+    import eksperymenty
+    stary_katalog = os.getcwd()
+    with tempfile.TemporaryDirectory() as d:
+        os.chdir(d)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                sys.argv = ['eksperymenty.py', 'dqn', '--epizody', '5', '--rownolegle', '4',
+                            '--siatka', '6', '--walidacja-co', '2', '--gry-walidacyjne', '2',
+                            '--nazwa', 't', '--urzadzenie', 'cpu']
+                eksperymenty.main()
+            csv_plik = [f for f in os.listdir('wyniki') if f.endswith('.csv') and 'walidacja' not in f][0]
+            with open(os.path.join('wyniki', csv_plik), encoding='utf-8') as f:
+                wiersze = list(csv.DictReader(f))
+            assert [int(w['epizod']) for w in wiersze] == [1, 2, 3, 4, 5]
+            with open(os.path.join('wyniki', csv_plik[:-4] + '.json'), encoding='utf-8') as f:
+                meta = json.load(f)
+            assert meta['epizody_zapisane'] == 5 and meta['powod_zatrzymania'] == 'zakończony'
+            modele = sorted(os.listdir('models'))
+            assert len(modele) == 3 and all(m.startswith(csv_plik[:-4]) for m in modele), modele
+        finally:
+            os.chdir(stary_katalog)
 
 
 if __name__ == '__main__':

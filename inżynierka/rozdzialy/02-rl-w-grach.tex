@@ -22,11 +22,13 @@ Nazwa procesu pochodzi od własności Markowa: następny stan zależy wyłączni
 
 W~grze Snake rozważanej w~niniejszej pracy elementy krotki~\eqref{eq:mdp} mają następującą interpretację:
 \begin{itemize}
-	\item stan $s_t$ to wektor 11~cech binarnych opisujących zagrożenia wokół głowy węża, kierunek ruchu i~położenie jedzenia (szczegóły w~rozdziale~\ref{sec:projekt}),
+	\item stan środowiska obejmuje położenia wszystkich segmentów węża, kierunek ruchu, położenie pożywienia oraz liczbę ruchów od ostatniego zdobycia pożywienia; agent nie otrzymuje go w~całości, lecz jako stan $s_t$ dostaje wektor 11~cech binarnych wyliczanych z~niego według reguł gry, opisujących zagrożenia wokół głowy węża, kierunek ruchu i~położenie pożywienia (szczegóły w~rozdziale~\ref{sec:projekt}),
 	\item zbiór akcji $\mathcal{A} = \{\text{prosto}, \text{w prawo}, \text{w lewo}\}$ zawiera skręty względem bieżącego kierunku ruchu,
-	\item nagroda wynosi $+10$ za zjedzenie pożywienia, $-10$ za zakończenie gry porażką oraz $\pm 0{,}1$ za zbliżenie się do pożywienia lub oddalenie od niego,
+	\item nagroda wynosi $+10$ za zjedzenie pożywienia lub wypełnienie planszy, $-10$ za zakończenie gry porażką, a~w~pozostałych ruchach $+0{,}1$ albo $-0{,}1$ zależnie od tego, czy ruch zmniejszył, czy zwiększył odległość Manhattan między głową węża a~pożywieniem,
 	\item epizod kończy się porażką po zderzeniu ze ścianą lub z~ciałem węża albo po przekroczeniu limitu ruchów bez zdobycia pożywienia, który zapobiega krążeniu w~kółko, oraz wygraną, gdy wąż wypełni całą planszę.
 \end{itemize}
+
+Wektor 11~cech nie zawiera wszystkich informacji o~stanie środowiska, dlatego różne stany mogą prowadzić do tego samego wektora. Przykładowo, gdy wąż porusza się w~prawo, a~pożywienie leży na tym samym wierszu przed głową, wektor cech jest taki sam niezależnie od tego, czy pożywienie znajduje się na sąsiednim polu, czy dwa pola dalej, mimo że ruch prosto daje w~pierwszym przypadku nagrodę $+10$, a~w~drugim $+0{,}1$. Stan $s_t$ widziany przez agenta spełnia więc własność Markowa tylko w~przybliżeniu, czego nie można poprawić zwiększeniem sieci neuronowej, ponieważ brakującej informacji nie ma w~danych wejściowych.
 
 \subsubsection{Zwrot i~współczynnik dyskontowania}
 
@@ -261,12 +263,12 @@ Algorytm Deep Q-Network (DQN)~\cite{mnih2015} przybliża funkcję wartości akcj
 	\label{fig:dqn}
 \end{figure}
 
-Pierwszym mechanizmem jest bufor doświadczeń $\mathcal{D}$, w~którym przechowywane są przejścia $(s_t, a_t, r_{t+1}, s_{t+1})$ z~ostatnich epizodów. Sieć uczy się na partiach przejść losowanych z~bufora, a~nie na przejściach w~kolejności ich wystąpienia. Usuwa to korelację między kolejnymi próbkami i~pozwala wielokrotnie wykorzystać każde doświadczenie. Drugim mechanizmem jest sieć docelowa o~parametrach $\bm{\theta}^-$, będąca kopią sieci głównej aktualizowaną co $C$ kroków. Sieć docelowa wyznacza wartości, do których przybliżana jest sieć główna, dzięki czemu cel uczenia pozostaje stały przez wiele kolejnych aktualizacji. Sieć główna jest uczona przez minimalizację funkcji straty~\eqref{eq:strata-dqn}~\cite{mnih2015}:
+Pierwszym mechanizmem jest bufor doświadczeń $\mathcal{D}$, w~którym przechowywane są przejścia $(s_t, a_t, r_{t+1}, s_{t+1})$ z~ostatnich epizodów wraz z~informacją, czy przejście zakończyło epizod. Sieć uczy się na partiach przejść losowanych z~bufora, a~nie na przejściach w~kolejności ich wystąpienia. Ogranicza to korelację między próbkami w~partii i~pozwala wielokrotnie wykorzystać każde doświadczenie. Drugim mechanizmem jest sieć docelowa o~parametrach $\bm{\theta}^-$, będąca kopią sieci głównej aktualizowaną co $C$ kroków. Sieć docelowa wyznacza wartości, do których przybliżana jest sieć główna, dzięki czemu cel uczenia pozostaje stały przez wiele kolejnych aktualizacji. Sieć główna jest uczona przez minimalizację funkcji straty~\eqref{eq:strata-dqn}~\cite{mnih2015}:
 \begin{equation}
 	\mathcal{L}(\bm{\theta}) = \mathbb{E}_{(s, a, r, s') \sim \mathcal{D}} \left[ \left( r + \gamma \max_{a' \in \mathcal{A}} Q(s', a'; \bm{\theta}^-) - Q(s, a; \bm{\theta}) \right)^2 \right].
 	\label{eq:strata-dqn}
 \end{equation}
-Wyrażenie w~nawiasie we wzorze~\eqref{eq:strata-dqn} odpowiada różnicy z~reguły Q-learningu~\eqref{eq:qlearning}, przy czym wartość docelową wyznacza sieć docelowa. W~oryginalnej pracy błąd ten był dodatkowo ograniczany do przedziału $[-1, 1]$, co odpowiada zastąpieniu błędu kwadratowego funkcją straty Hubera, mniej wrażliwą na pojedyncze duże błędy~\cite{mnih2015}.
+Wyrażenie w~nawiasie we wzorze~\eqref{eq:strata-dqn} odpowiada różnicy z~reguły Q-learningu~\eqref{eq:qlearning}, przy czym wartość docelową wyznacza sieć docelowa. Jeżeli przejście zakończyło epizod, po stanie $s'$ nie ma już kolejnych nagród, więc wartością docelową jest sama nagroda $r$, a~składnik zawierający $\gamma$ pomija się. Dotyczy to zakończenia według reguł gry, czyli zderzenia, przekroczenia limitu ruchów bez zdobycia pożywienia i~wygranej. Przerwanie gry z~zewnątrz po ustalonej liczbie ruchów nie jest w~niniejszej pracy traktowane jako zakończenie epizodu, ponieważ stan, w~którym gra została przerwana, nie jest stanem końcowym gry. W~oryginalnej pracy błąd ten był dodatkowo ograniczany do przedziału $[-1, 1]$, co odpowiada zastąpieniu błędu kwadratowego funkcją straty Hubera, mniej wrażliwą na pojedyncze duże błędy~\cite{mnih2015}.
 
 Funkcję straty Hubera, zastosowaną również w~niniejszej pracy, określa wzór~\eqref{eq:huber}:
 \begin{equation}
@@ -286,7 +288,7 @@ Maksimum we wzorze~\eqref{eq:strata-dqn} służy jednocześnie do wyboru najleps
 	y = r + \gamma\, Q\!\left(s', \arg\max_{a' \in \mathcal{A}} Q(s', a'; \bm{\theta}); \bm{\theta}^-\right),
 	\label{eq:double-dqn}
 \end{equation}
-gdzie $y$~-- wartość docelowa, zastępująca wyrażenie $r + \gamma \max_{a'} Q(s', a'; \bm{\theta}^-)$ we wzorze~\eqref{eq:strata-dqn}. Zmiana ta nie wymaga dodatkowej sieci, ponieważ do oceny akcji wykorzystuje istniejącą już sieć docelową. Według autorów prowadzi ona do dokładniejszych oszacowań wartości akcji i~do znacznie wyższych wyników w~części gier Atari~\cite{vanhasselt2016}.
+gdzie $y$~-- wartość docelowa, zastępująca wyrażenie $r + \gamma \max_{a'} Q(s', a'; \bm{\theta}^-)$ we wzorze~\eqref{eq:strata-dqn}. Dla przejść kończących epizod, tak jak poprzednio, $y = r$. Zmiana ta nie wymaga dodatkowej sieci, ponieważ do oceny akcji wykorzystuje istniejącą już sieć docelową. Według autorów prowadzi ona do dokładniejszych oszacowań wartości akcji i~do znacznie wyższych wyników w~części gier Atari~\cite{vanhasselt2016}.
 
 \subsection{Algorytm A* z~cyklem Hamiltona}
 \label{subsec:przeszukiwanie}
@@ -296,12 +298,16 @@ Gry o~znanych i~deterministycznych regułach można rozgrywać bez uczenia, wyzn
 	f(n) = g(n) + h(n),
 	\label{eq:astar}
 \end{equation}
-gdzie: $g(n)$~-- długość najkrótszej znalezionej dotąd ścieżki od startu do wierzchołka $n$, $h(n)$~-- heurystyczne oszacowanie odległości z $n$ do celu. W~kolejnych krokach rozwijany jest wierzchołek o~najmniejszej wartości $f(n)$. Jeżeli heurystyka nigdy nie przeszacowuje rzeczywistej odległości, algorytm znajduje ścieżkę najkrótszą~\cite{hart1968}. Na planszy, po której można poruszać się tylko w~czterech kierunkach, warunek ten spełnia odległość Manhattan, określona wzorem~\eqref{eq:manhattan}:
+gdzie: $g(n)$~-- długość najkrótszej znalezionej dotąd ścieżki od startu do wierzchołka $n$, $h(n)$~-- heurystyczne oszacowanie odległości z~$n$ do celu. W~kolejnych krokach rozwijany jest wierzchołek o~najmniejszej wartości $f(n)$. Jeżeli heurystyka nigdy nie przeszacowuje rzeczywistej odległości, algorytm znajduje ścieżkę najkrótszą~\cite{hart1968}. Na planszy, po której można poruszać się tylko w~czterech kierunkach, warunek ten spełnia odległość Manhattan, określona wzorem~\eqref{eq:manhattan}:
 \begin{equation}
 	h(n) = |x_n - x_c| + |y_n - y_c|,
 	\label{eq:manhattan}
 \end{equation}
-gdzie $(x_n, y_n)$ i $(x_c, y_c)$~-- współrzędne pola $n$ oraz pola z~pożywieniem.
+gdzie $(x_n, y_n)$ i~$(x_c, y_c)$~-- współrzędne pola $n$ oraz pola z~pożywieniem.
 
-Strategia polegająca na podążaniu najkrótszą ścieżką do pożywienia nie gwarantuje jednak wygranej. Gdy wąż jest długi, najkrótsza droga może zaprowadzić go w~obszar zamknięty jego własnym ciałem, z~którego nie ma wyjścia. Ukończenie gry, o~ile nie ogranicza się liczby ruchów, gwarantuje natomiast poruszanie się po cyklu Hamiltona, czyli zamkniętej trasie przechodzącej dokładnie raz przez każde pole planszy. Wąż poruszający się po takim cyklu nigdy nie zderzy się z~własnym ciałem i~ostatecznie wypełni całą planszę, ale potrzebuje do tego bardzo wielu ruchów. Związek gry Snake z~cyklami Hamiltona na grafach siatkowych podkreślają również autorzy pracy~\cite{du2022alphasnake}. W~niniejszej pracy oba podejścia połączono: algorytm A* wyszukuje skróty do pożywienia, a~cykl Hamiltona zapewnia bezpieczny powrót. Agent ten służy jako punkt odniesienia dla agenta uczącego się, a~jego implementację opisano w~rozdziale~\ref{sec:implementacja}.
+Strategia polegająca na podążaniu najkrótszą ścieżką do pożywienia nie gwarantuje jednak wygranej. Gdy wąż jest długi, najkrótsza droga może zaprowadzić go w~obszar zamknięty jego własnym ciałem, z~którego nie ma wyjścia. Ukończenie gry, o~ile nie ogranicza się liczby ruchów, gwarantuje natomiast poruszanie się po cyklu Hamiltona, czyli zamkniętej trasie przechodzącej dokładnie raz przez każde pole planszy. Wąż poruszający się po takim cyklu nigdy nie zderzy się z~własnym ciałem i~ostatecznie wypełni całą planszę, ale potrzebuje do tego bardzo wielu ruchów. Związek gry Snake z~cyklami Hamiltona na grafach siatkowych podkreślają również autorzy pracy~\cite{du2022alphasnake}.
+
+Cykl Hamiltona na prostokątnej planszy może istnieć tylko wtedy, gdy liczba pól jest parzysta, czyli gdy co najmniej jeden wymiar planszy jest parzysty. Pola planszy można bowiem pokolorować jak szachownicę, a~każdy ruch prowadzi na pole drugiego koloru, więc każda zamknięta trasa ma parzystą liczbę pól. Dla plansz o~parzystej liczbie wierszy lub kolumn cykl można zbudować, przechodząc jedną skrajną kolumnę (lub wiersz) w~całości, a~pozostałą część planszy wężykiem. Kierunek obiegu cyklu dobiera się tak, aby był zgodny z~początkowym ułożeniem węża.
+
+W~niniejszej pracy oba podejścia połączono w~jednego agenta, nazywanego dalej planerem A* z~cyklem Hamiltona. Planer nie porusza się stale po cyklu. W~każdym ruchu algorytm A* wyznacza najkrótszą ścieżkę do pożywienia, a~jej pierwszy krok zostaje wykonany tylko wtedy, gdy w~kolejności cyklu prowadzi na pole leżące przed ogonem węża i~nie dalej niż pożywienie. Wtedy całe ciało węża nadal leży na cyklu za głową, a~powrót na cykl pozostaje bezpieczny. Jeżeli warunek ten nie jest spełniony, planer wybiera sąsiednie pole, które pozwala najdalej przesunąć się wzdłuż cyklu z~zachowaniem tego warunku, a~gdy takiego pola nie ma, następne pole cyklu. Decyzja jest podejmowana od nowa po każdym ruchu, dlatego trasa węża może być dłuższa od najkrótszej ścieżki. W~grze rozważanej w~pracy obowiązuje ponadto limit ruchów bez zdobycia pożywienia, którego sam przejazd po długim cyklu nie musi dotrzymać, gdy wąż jest krótki. Planer służy jako punkt odniesienia dla agenta uczącego się, a~jego implementację opisano w~rozdziale~\ref{sec:implementacja}.
 

@@ -2,6 +2,8 @@
 Moduł zbierający doświadczenia: rozgrywa wiele gier jednocześnie.
 """
 
+import random
+
 import numpy as np
 from snake_game import UproszczonySnake
 
@@ -12,7 +14,8 @@ from snake_game import UproszczonySnake
 # Gier 'przerwana' nie wlicza się do epizodów, rekordów ani pliku CSV.
 
 
-def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_ev=None):
+def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_ev=None,
+                    ziarna=None):
     """
     Rozgrywa kilka gier jednocześnie. W każdym kroku stany wszystkich
     trwających gier idą do sieci JEDNYM zapytaniem (agent.pobierz_akcje),
@@ -28,6 +31,8 @@ def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_
         liczba_gier (int): Ile gier toczy się równolegle.
         maks_kroków (int): Limit ruchów jednej gry.
         stop_ev (threading.Event): Opcjonalnie – przerwanie z zewnątrz.
+        ziarna (list[int]): Opcjonalnie – ziarno generatora pożywienia dla
+            każdej gry. Bez nich gry losują ze wspólnego modułu `random`.
 
     Returns:
         tuple: (doświadczenia ze wszystkich gier, lista słowników – po jednym
@@ -36,8 +41,12 @@ def uruchom_epizody(agent, parametry_gry, liczba_gier, maks_kroków=10000, stop_
     if liczba_gier < 1 or maks_kroków < 1:
         raise ValueError('liczba_gier i maks_kroków muszą być dodatnie')
 
-    gry = [UproszczonySnake(**parametry_gry) for _ in range(liczba_gier)]
-    stany = [g.reset() for g in gry]
+    if ziarna is not None and len(ziarna) != liczba_gier:
+        raise ValueError('liczba ziaren musi być równa liczbie gier')
+    gry = [UproszczonySnake(**parametry_gry,
+                            rng=None if ziarna is None else random.Random(ziarna[i]))
+           for i in range(liczba_gier)]
+    stany = [g._pobierz_stan() for g in gry]   # konstruktor już wykonał reset()
     kroki = [0] * liczba_gier
     wyniki = [0] * liczba_gier
     powody = [None] * liczba_gier
