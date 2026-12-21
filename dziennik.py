@@ -17,7 +17,7 @@ from datetime import datetime
 
 import config
 
-KATALOG_WYNIKÓW = 'wyniki'
+KATALOG_WYNIKÓW = os.path.join(config.KATALOG_BADAŃ, 'wyniki')
 
 KOLUMNY = ['epizod', 'wynik', 'najlepszy', 'dlugosc', 'zapelnienie',
            'kroki', 'wygrana', 'powod_konca', 'epsilon', 'strata', 'czas_s']
@@ -53,7 +53,8 @@ def ustawienia_z_config() -> dict:
 class Dziennik:
     """Zapisuje wiersz po każdym epizodzie (plik jest od razu na dysku)."""
 
-    def __init__(self, nazwa: str, metadane: dict = None, katalog: str = KATALOG_WYNIKÓW):
+    def __init__(self, nazwa: str, metadane: dict = None, katalog: str = None):
+        katalog = katalog or KATALOG_WYNIKÓW
         os.makedirs(katalog, exist_ok=True)
         self.ścieżka = os.path.join(katalog, nazwa + '.csv')
         self._start = time.perf_counter()

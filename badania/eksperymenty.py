@@ -6,16 +6,16 @@ Wykresy z tych plików rysuje `wykresy.py`.
 
 Przykłady:
     # trening agenta DQN na planszy 10x10 (2000 gier, po 16 naraz)
-    python eksperymenty.py dqn --epizody 2000 --siatka 10 --rownolegle 16 --nazwa dqn_bazowy
+    python badania/eksperymenty.py dqn --epizody 2000 --siatka 10 --rownolegle 16 --nazwa dqn_bazowy
 
     # ocena wytrenowanego modelu: 100 gier bez losowych ruchów
-    python eksperymenty.py test --model models/dqn_bazowy_dqn_10x10_<data>_bestavg.pth --gry 100 --siatka 10
+    python badania/eksperymenty.py test --model badania/models/dqn_bazowy_dqn_10x10_<data>_bestavg.pth --gry 100 --siatka 10
 
     # ta sama ocena z limitem 1200 ruchów na grę (jak w pracy Du i in.)
-    python eksperymenty.py astar --gry 100 --siatka 10 --limit-krokow 1200
+    python badania/eksperymenty.py astar --gry 100 --siatka 10 --limit-krokow 1200
 
     # agent A* (cykl Hamiltona + skróty) na tych samych 100 grach (te same ziarna)
-    python eksperymenty.py astar --gry 100 --siatka 10
+    python badania/eksperymenty.py astar --gry 100 --siatka 10
 
 Modele zapisywane przy treningu:
     <przebieg>_bestavg.pth – najwyższa średnia w grach walidacyjnych
@@ -32,15 +32,20 @@ import io
 import os
 import random
 
+import sys
+
 import numpy as np
 import torch
 
-import config
-from agent import DQNAgent
-from astar import wybierz_akcję as astar_akcja
-from dziennik import Dziennik, nazwa_przebiegu, ustawienia_z_config
-from snake_game import UproszczonySnake
-from training import uruchom_epizody, ukończone
+# Moduły aplikacji (agent, gra, planer) leżą katalog wyżej
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import config  # noqa: E402
+from agent import DQNAgent  # noqa: E402
+from astar import wybierz_akcję as astar_akcja  # noqa: E402
+from dziennik import Dziennik, nazwa_przebiegu, ustawienia_z_config  # noqa: E402
+from snake_game import UproszczonySnake  # noqa: E402
+from training import uruchom_epizody, ukończone  # noqa: E402
 
 MAKS_KROKÓW = 10000            # limit ruchów jednej gry w treningu
 MAKS_KROKÓW_OCENY = 100000     # limit ruchów jednej gry przy ocenie (A* na 20x20 potrzebuje ~37 tys.)

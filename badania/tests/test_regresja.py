@@ -2,9 +2,9 @@
 Testy regresji – krótkie, działają na CPU w kilka sekund.
 
 Uruchomienie z katalogu repozytorium:
-    python tests/test_regresja.py
+    python badania/tests/test_regresja.py
 albo, jeśli zainstalowano pytest:
-    python -m pytest tests
+    python -m pytest badania/tests
 """
 
 import copy
@@ -16,7 +16,9 @@ import threading
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_BADANIA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _BADANIA)                        # eksperymenty.py
+sys.path.insert(0, os.path.dirname(_BADANIA))       # moduły aplikacji
 
 import torch                                    # noqa: E402
 from agent import DQNAgent                      # noqa: E402
@@ -188,27 +190,32 @@ def test_za_mała_plansza():
 def test_cli_pięć_gier_w_grupach_po_cztery():
     """Krótki trening z konsoli: 5 epizodów w grupach po 4 = 5 wierszy CSV i 3 pliki modeli."""
     import contextlib, csv, io, json
+    import config
+    import dziennik
     import eksperymenty
-    stary_katalog = os.getcwd()
+    stare = (config.KATALOG_MODELI, dziennik.KATALOG_WYNIKÓW)
     with tempfile.TemporaryDirectory() as d:
-        os.chdir(d)
+        # Wyniki i modele testu trafiają do katalogu tymczasowego, nie do badania/
+        config.KATALOG_MODELI = os.path.join(d, 'models')
+        dziennik.KATALOG_WYNIKÓW = os.path.join(d, 'wyniki')
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 sys.argv = ['eksperymenty.py', 'dqn', '--epizody', '5', '--rownolegle', '4',
                             '--siatka', '6', '--walidacja-co', '2', '--gry-walidacyjne', '2',
                             '--nazwa', 't', '--urzadzenie', 'cpu']
                 eksperymenty.main()
-            csv_plik = [f for f in os.listdir('wyniki') if f.endswith('.csv') and 'walidacja' not in f][0]
-            with open(os.path.join('wyniki', csv_plik), encoding='utf-8') as f:
+            wyniki = dziennik.KATALOG_WYNIKÓW
+            csv_plik = [f for f in os.listdir(wyniki) if f.endswith('.csv') and 'walidacja' not in f][0]
+            with open(os.path.join(wyniki, csv_plik), encoding='utf-8') as f:
                 wiersze = list(csv.DictReader(f))
             assert [int(w['epizod']) for w in wiersze] == [1, 2, 3, 4, 5]
-            with open(os.path.join('wyniki', csv_plik[:-4] + '.json'), encoding='utf-8') as f:
+            with open(os.path.join(wyniki, csv_plik[:-4] + '.json'), encoding='utf-8') as f:
                 meta = json.load(f)
             assert meta['epizody_zapisane'] == 5 and meta['powod_zatrzymania'] == 'zakończony'
-            modele = sorted(os.listdir('models'))
+            modele = sorted(os.listdir(config.KATALOG_MODELI))
             assert len(modele) == 3 and all(m.startswith(csv_plik[:-4]) for m in modele), modele
         finally:
-            os.chdir(stary_katalog)
+            config.KATALOG_MODELI, dziennik.KATALOG_WYNIKÓW = stare
 
 
 if __name__ == '__main__':

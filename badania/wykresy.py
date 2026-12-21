@@ -11,7 +11,7 @@ Przykłady:
     # porównanie ocen (np. DQN vs A*): wykres pudełkowy + tabela w LaTeX-u
     python wykresy.py ocena wyniki/dqn_test_*.csv wyniki/astar_astar_*.csv --etykiety DQN A*
 
-Wykresy trafiają do katalogu `wykresy/` jako PDF (do LaTeX-a) i PNG (podgląd).
+Wykresy trafiają do katalogu `badania/wykresy/` jako PDF (do LaTeX-a) i PNG (podgląd).
 """
 
 import argparse
@@ -23,7 +23,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-KATALOG = 'wykresy'
+KATALOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wykresy')
 OKNO = 100   # szerokość średniej ruchomej (w epizodach)
 
 plt.rcParams.update({

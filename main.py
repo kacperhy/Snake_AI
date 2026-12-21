@@ -1,7 +1,7 @@
 """
 Punkt startowy aplikacji Snake AI – uruchamia interfejs graficzny.
 
-Eksperymenty bez interfejsu: eksperymenty.py, wykresy: wykresy.py.
+Eksperymenty bez interfejsu, wykresy i testy: katalog badania/.
 """
 
 from gui_tk import App

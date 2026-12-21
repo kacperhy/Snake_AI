@@ -2,9 +2,11 @@
 Moduł zawierający konfigurację globalną dla projektu.
 """
 
-import torch
+import os
 import random
+
 import numpy as np
+import torch
 
 # Ustawienia sprzętowe
 UŻYJ_GPU = torch.cuda.is_available()  # Automatyczne wykrywanie GPU
@@ -40,5 +42,7 @@ if torch.cuda.is_available():
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-# Katalog na zapisane modele
-KATALOG_MODELI = 'models'
+# Katalogi (ścieżki bezwzględne – program działa niezależnie od katalogu, z którego go uruchomiono)
+KATALOG_PROJEKTU = os.path.dirname(os.path.abspath(__file__))
+KATALOG_BADAŃ = os.path.join(KATALOG_PROJEKTU, 'badania')     # eksperymenty, testy, dane
+KATALOG_MODELI = os.path.join(KATALOG_BADAŃ, 'models')        # zapisane wagi sieci
