@@ -1,7 +1,7 @@
 """
 Moduł zapisujący przebieg treningu i testów do plików CSV.
 
-Każde uruchomienie tworzy w katalogu `wyniki/` dwa pliki:
+Każde uruchomienie tworzy w katalogu `badania/wyniki/` dwa pliki:
   - <nazwa>.csv  – jeden wiersz na epizod (grę),
   - <nazwa>.json – ustawienia, z którymi uruchomiono trening (do opisu w pracy).
 
@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import time
+import uuid
 from datetime import datetime
 
 import config
@@ -24,9 +25,24 @@ KOLUMNY = ['epizod', 'wynik', 'najlepszy', 'dlugosc', 'zapelnienie',
 
 
 def nazwa_przebiegu(baza: str, tryb: str, siatka: int) -> str:
-    """Np. 'snake_model_dqn_10x10_2026-12-20_21-30-05'."""
+    """
+    Identyfikator przebiegu, wspólny dla CSV, JSON i plików modeli,
+    np. 'snake_model_dqn_10x10_2026-12-20_21-30-05_3f9a1c'.
+
+    Losowa końcówka (niezależna od generatorów gry) rozróżnia dwa
+    uruchomienia rozpoczęte w tej samej sekundzie.
+    """
     znacznik = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    return f'{baza}_{tryb}_{siatka}x{siatka}_{znacznik}'
+    return f'{baza}_{tryb}_{siatka}x{siatka}_{znacznik}_{uuid.uuid4().hex[:6]}'
+
+
+_otwarte = []   # dzienniki jeszcze niezamknięte (do zamknięcia po błędzie)
+
+
+def zamknij_otwarte(powód: str):
+    """Zamyka wszystkie niezamknięte dzienniki, zapisując w JSON przyczynę."""
+    for d in list(_otwarte):
+        d.zamknij(powód)
 
 
 def wersja_kodu() -> dict:
@@ -68,6 +84,7 @@ class Dziennik:
         self._metadane.update(metadane or {})
         self._zapisz_json()
         self._wiersze = 0
+        _otwarte.append(self)
 
     def _zapisz_json(self):
         with open(self._ścieżka_json, 'w', encoding='utf-8') as f:
@@ -91,6 +108,8 @@ class Dziennik:
 
     def zamknij(self, powód_zatrzymania='zakończony', **dodatkowe):
         """Zamyka CSV i dopisuje do JSON, ile epizodów faktycznie zapisano i dlaczego skończono."""
+        if self in _otwarte:
+            _otwarte.remove(self)
         if not self._plik.closed:
             self._plik.close()
             self._metadane.update({

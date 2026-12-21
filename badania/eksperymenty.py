@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config  # noqa: E402
 from agent import DQNAgent  # noqa: E402
 from astar import wybierz_akcję as astar_akcja  # noqa: E402
-from dziennik import Dziennik, nazwa_przebiegu, ustawienia_z_config  # noqa: E402
+from dziennik import Dziennik, nazwa_przebiegu, ustawienia_z_config, zamknij_otwarte  # noqa: E402
 from snake_game import UproszczonySnake  # noqa: E402
 from training import uruchom_epizody, ukończone  # noqa: E402
 
@@ -192,17 +192,18 @@ def _ocena(args, nazwa_trybu, wybierz_akcję, metadane):
     """
     Wspólna pętla oceny: args.gry gier, każda zapisana w CSV.
 
-    Gra nr k losuje pożywienie z własnego generatora o ziarnie ZIARNO_TESTU + k,
+    Gra nr k losuje pożywienie z własnego generatora o ziarnie args.ziarno_testu + k
+    (domyślnie ZIARNO_TESTU + k),
     więc DQN i A* oceniane są na tych samych układach początkowych pożywienia. Po różnych
     ruchach dalsze pozycje pożywienia mogą się już różnić (zmieniają się wolne pola).
     """
     liczba_pól = args.siatka * args.siatka
     dziennik = Dziennik(nazwa_przebiegu(args.nazwa, nazwa_trybu, args.siatka),
-                        {'siatka': args.siatka, 'gry': args.gry, 'ziarno_testu': ZIARNO_TESTU,
+                        {'siatka': args.siatka, 'gry': args.gry, 'ziarno_testu': args.ziarno_testu,
                          'maks_krokow': args.limit_krokow, **ustawienia_z_config(), **metadane})
     najlepszy, wygrane = 0, 0
     for nr in range(1, args.gry + 1):
-        gra = UproszczonySnake(**parametry_gry(args.siatka), rng=random.Random(ZIARNO_TESTU + nr))
+        gra = UproszczonySnake(**parametry_gry(args.siatka), rng=random.Random(args.ziarno_testu + nr))
         stan = gra._pobierz_stan()
         koniec, wynik, kroki = False, 0, 0
         while not koniec and kroki < args.limit_krokow:
@@ -257,6 +258,8 @@ def main():
     for s in (o, a):
         s.add_argument('--limit-krokow', type=int, default=MAKS_KROKÓW_OCENY,
                        help='limit ruchów jednej gry; gra ucięta ma powód „limit_kroków”')
+        s.add_argument('--ziarno-testu', type=int, default=ZIARNO_TESTU,
+                       help='gra nr k używa ziarna ZIARNO+k (np. 20100 = druga seria 100 gier)')
     a.set_defaults(funkcja=astar, nazwa='astar')
 
     for s in (t, o, a):
@@ -271,7 +274,25 @@ def main():
             p.error(f'--{nazwa.replace("_", "-")} musi być dodatnie')
     if getattr(args, 'walidacja_co', 0) < 0:
         p.error('--walidacja-co nie może być ujemne')
-    args.funkcja(args)
+    # Sprawdzenie PRZED utworzeniem plików w wyniki/, żeby błędne argumenty
+    # nie zostawiały pustych dzienników
+    if args.siatka < 4:
+        p.error('--siatka musi wynosić co najmniej 4 (wąż startuje na 3 polach)')
+    if args.polecenie == 'astar' and args.siatka % 2:
+        p.error('planer A* z cyklem Hamiltona wymaga parzystego boku planszy')
+    for nazwa in ('ziarno', 'ziarno_testu'):
+        if not 0 <= getattr(args, nazwa, 0) < 2**32:
+            p.error(f'--{nazwa.replace("_", "-")} musi mieścić się w zakresie 0..4294967295')
+    if args.polecenie == 'test' and not os.path.isfile(args.model):
+        p.error(f'nie ma pliku modelu: {args.model}')
+    try:
+        args.funkcja(args)
+    except KeyboardInterrupt:
+        zamknij_otwarte('przerwany (Ctrl+C)')
+        raise
+    except BaseException as e:
+        zamknij_otwarte(f'błąd: {type(e).__name__}: {e}')
+        raise
 
 
 if __name__ == '__main__':

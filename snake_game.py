@@ -151,9 +151,11 @@ class UproszczonySnake:
             self.powód_końca = 'kolizja'
             return self._pobierz_stan(), -10, True, self.wynik
 
-        # Limit ruchów bez jedzenia – zapobiega krążeniu w kółko
+        # Limit ruchów bez jedzenia – zapobiega krążeniu w kółko. Sprawdzany tylko
+        # w ruchu BEZ jedzenia: ruch, w którym wąż zjada pożywienie, zawsze się
+        # liczy (punkt + wyzerowanie licznika), nawet gdy licznik był na granicy.
         limit = (50 if len(self.snake) > 10 else 100) * len(self.snake)
-        if self.kroki_bez_jedzenia > limit:
+        if not zjada and self.kroki_bez_jedzenia > limit:
             self.powód_końca = 'głód'
             return self._pobierz_stan(), -10, True, self.wynik
 

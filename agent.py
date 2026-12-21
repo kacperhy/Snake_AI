@@ -269,7 +269,8 @@ class DQNAgent:
 
         # Zmniejszanie wartości epsilon w czasie
         if self.epsilon > self.epsilon_min:
-            self.epsilon *= self.spadek_epsilon
+            # max(): ε nie spada poniżej minimum (ε = 0 ustawione celowo przy ocenie zostaje)
+            self.epsilon = max(self.epsilon_min, self.epsilon * self.spadek_epsilon)
 
         return strata.item()
 

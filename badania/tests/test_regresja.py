@@ -217,6 +217,73 @@ def test_cli_pięć_gier_w_grupach_po_cztery():
         finally:
             config.KATALOG_MODELI, dziennik.KATALOG_WYNIKÓW = stare
 
+def test_jedzenie_przy_przejściu_z_10_na_11():
+    """Przypadek z recenzji: zjedzenie pożywienia ma pierwszeństwo przed limitem głodu."""
+    g = _gra(8)
+    g.snake = [[160, 160], [120, 160], [80, 160], [40, 160], [40, 120],
+               [40, 80], [80, 80], [120, 80], [160, 80], [200, 80]]
+    g.głowa = g.snake[0].copy()
+    g.Kierunek, g.jedzenie = Kierunek.PRAWO, [200, 160]
+    g.wynik, g.kroki_bez_jedzenia = 7, 550
+    _, nagroda, koniec, wynik = g.krok(0)
+    assert (nagroda, koniec, wynik) == (10, False, 8)
+    assert g.kroki_bez_jedzenia == 0 and g.powód_końca is None
+    assert len(g.snake) == wynik + 3
+
+
+def test_zapełnienie_ostatniego_pola():
+    """Ostatnie wolne pole: wygrana, nawet gdy licznik głodu jest ponad limitem."""
+    g = UproszczonySnake(4 * B, 2 * B, B)
+    g.snake = [[40, 0], [80, 0], [120, 0], [120, 40], [80, 40], [40, 40], [0, 40]]
+    g.głowa = g.snake[0].copy()
+    g.Kierunek, g.jedzenie = Kierunek.LEWO, [0, 0]
+    g.wynik, g.kroki_bez_jedzenia = 4, 10_000
+    _, nagroda, koniec, wynik = g.krok(0)
+    assert (nagroda, koniec, wynik) == (10, True, 5)
+    assert g.wygrana and g.powód_końca == 'wygrana' and len(g.snake) == 8
+
+
+def test_epsilon_nie_spada_poniżej_minimum():
+    agent = _agent()
+    agent.epsilon = agent.epsilon_min * 1.0001
+    agent.wykonane_kroki = 0
+    for _ in range(5000):
+        agent.zapamiętaj(np.zeros(11, np.float32), 0, 0.0, np.zeros(11, np.float32), False)
+    agent.rozmiar_partii = 32
+    for _ in range(10):
+        agent.ucz_się()
+    assert agent.epsilon == agent.epsilon_min
+
+
+def test_różne_identyfikatory_przebiegów():
+    from dziennik import nazwa_przebiegu
+    nazwy = {nazwa_przebiegu('x', 'dqn', 8) for _ in range(50)}
+    assert len(nazwy) == 50                     # ta sama sekunda, różne nazwy
+
+
+def test_cli_błędne_argumenty_nie_tworzą_plików():
+    import contextlib, io
+    import dziennik
+    import eksperymenty
+    stary = dziennik.KATALOG_WYNIKÓW
+    with tempfile.TemporaryDirectory() as d:
+        dziennik.KATALOG_WYNIKÓW = os.path.join(d, 'wyniki')
+        try:
+            for argv in (['astar', '--siatka', '3'], ['astar', '--siatka', '5'],
+                         ['dqn', '--siatka', '2'], ['test', '--model', 'nie_ma.pth']):
+                sys.argv = ['eksperymenty.py', *argv]
+                try:
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        eksperymenty.main()
+                except SystemExit as e:
+                    assert e.code == 2, argv
+                else:
+                    raise AssertionError(f'{argv} powinno zakończyć się błędem')
+            assert not os.path.exists(dziennik.KATALOG_WYNIKÓW)
+        finally:
+            dziennik.KATALOG_WYNIKÓW = stary
+
+
 
 if __name__ == '__main__':
     testy = [(n, f) for n, f in globals().items() if n.startswith('test_') and callable(f)]

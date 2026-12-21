@@ -462,8 +462,8 @@ class ModelList(tk.Frame):
 # ══════════════════════════════════════════════════════════════════════
 
 OPISY_STATYSTYK = {
-    'best':    'Najwyższy wynik w tym treningu – przy każdym nowym rekordzie '
-               'model zapisuje się jako <nazwa>_best_<siatka>.pth.',
+    'best':    'Najwyższy wynik w tym treningu – po pierwszej ukończonej grze i przy '
+               'każdym nowym rekordzie model zapisuje się jako <przebieg>_best.pth.',
     'epsilon': 'Szansa na losowy ruch (eksploracja). Startuje od 1.0 i maleje – '
                'agent coraz bardziej ufa temu, czego się nauczył.',
     'loss':    'Błąd sieci: jak bardzo przewidywane wartości Q różnią się od '
@@ -617,7 +617,7 @@ class DQNPanel(Panel):
              ('↺  Kontynuuj z podgl.', lambda: self.app.go_continue('cpu'), *szary,
               'Wczytuje zaznaczony model i trenuje go dalej z podglądem.')],
         ], stop_opis='Przerywa trening lub test. Przerwany trening też zapisuje '
-                     'model finalny (<nazwa>_final_<siatka>.pth).')
+                     'model finalny (<przebieg>_final.pth).')
 
     def _siatka_zmieniona(self, n):
         self._odśwież_pliki()
@@ -633,15 +633,16 @@ class DQNPanel(Panel):
         nazwa = ''.join('_' if z in '<>:"/\\|?*' else z for z in nazwa).strip(' .')
         return nazwa or self.DOMYŚLNA_NAZWA
 
-    def nazwy_plików(self) -> tuple:
-        """(najlepszy, finalny), np. ('snake_model_best_8x8.pth', ...)."""
-        n, baza = self.grid_size, self._nazwa_bazowa()
-        return f'{baza}_best_{n}x{n}.pth', f'{baza}_final_{n}x{n}.pth'
+    def wzorzec_przebiegu(self) -> str:
+        """Podgląd nazwy przed startem, np. 'snake_model_dqn_8x8_<data>'.
+        Dokładną nazwę (z datą, godziną i losową końcówką) nadaje go_train."""
+        n = self.grid_size
+        return f'{self._nazwa_bazowa()}_dqn_{n}x{n}_<data>'
 
     def _odśwież_pliki(self):
-        best, final = self.nazwy_plików()
+        wzór = self.wzorzec_przebiegu()
         puste = '' if self._nazwa_var.get().strip() else 'Puste pole = nazwa domyślna. '
-        self._pliki.config(text=f'{puste}Zapisze: {best} i {final}')
+        self._pliki.config(text=f'{puste}Zapisze: {wzór}_best.pth i _final.pth')
 
 
 class AStarPanel(Panel):
@@ -932,17 +933,22 @@ class App(tk.Tk):
         self.agent = agent or DQNAgent(11, 3, ROZMIAR_UKRYTY,
                                        urządzenie=self.dqn.urządzenie_st.wartość)
         n = self._przygotuj('dqn', 'Trening…', C['accent3'])
-        best_f, final_f = self.dqn.nazwy_plików()
+        # Jeden identyfikator przebiegu dla CSV, JSON i obu plików modelu –
+        # kolejny trening o tej samej nazwie nie nadpisze wcześniejszych wag.
+        przebieg = nazwa_przebiegu(self.dqn._nazwa_bazowa(), 'dqn', n)
+        best_f, final_f = f'{przebieg}_best.pth', f'{przebieg}_final.pth'
         self._plik_best = os.path.join(KATALOG_MODELI, best_f)
         self._plik_final = os.path.join(KATALOG_MODELI, final_f)
+        self._best_zapisany = False
         epizody = self.dqn.epizody.wartość
         tryb = 'w tle' if mode == 'hybrid' else 'z podglądem'
         urz = 'GPU' if self.agent.device.type == 'cuda' else 'CPU'
         # Przebieg treningu trafia do wyniki/*.csv (wykresy: wykresy.py)
         self._liczba_pól = n * n
         self._dziennik = Dziennik(
-            nazwa_przebiegu(self.dqn._nazwa_bazowa(), 'dqn', n),
+            przebieg,
             {'tryb': f'trening {tryb}', 'siatka': n, 'epizody': epizody,
+             'plik_best': best_f, 'plik_final': final_f,
              'gier_rownolegle': self.dqn.równolegle.wartość if mode == 'hybrid' else 1,
              'urzadzenie': self.agent.device.type, **ustawienia_z_config()})
         self._log(f'Trening {tryb} | sieć na {urz} | {epizody} ep | '
@@ -989,9 +995,9 @@ class App(tk.Tk):
         self._dziennik.zamknij('przerwany przyciskiem Stop' if self.stop_ev.is_set()
                                else 'zakończony')
         self.agent.save(self._plik_final)
-        pliki = (self._plik_best, self._plik_final)
-        self.sq.put({'done': True, 'zapisane': ', '.join(
-            os.path.basename(f) for f in pliki if os.path.exists(f))})
+        # Plik best zgłaszamy tylko, jeśli zapisał go TEN trening
+        pliki = ([self._plik_best] if self._best_zapisany else []) + [self._plik_final]
+        self.sq.put({'done': True, 'zapisane': ', '.join(os.path.basename(f) for f in pliki)})
 
     def _th_hybrid(self, total, parallel):
         """Porcja gier naraz (jedno zapytanie do sieci na ruch), potem uczenie."""
@@ -1019,9 +1025,12 @@ class App(tk.Tk):
             # Rekord zapisujemy PRZED uczeniem – plik zawiera dokładnie te wagi,
             # którymi rozegrano grę z rekordem (uczenie poniżej je zmienia).
             najl = best   # najlepszy wynik sprzed tej porcji (do CSV)
-            if scores and max(scores) > best:
+            # Zapis po pierwszej ukończonej porcji (także gdy wszystkie gry dały 0)
+            # i przy każdym nowym rekordzie
+            if scores and (not self._best_zapisany or max(scores) > best):
                 best = max(scores)
                 self.agent.save(self._plik_best)
+                self._best_zapisany = True
 
             tl, nl = 0.0, 0
             t1 = time.perf_counter()
@@ -1086,9 +1095,10 @@ class App(tk.Tk):
 
             # W tym trybie wagi zmieniają się po każdym ruchu, więc plik „best”
             # to stan sieci tuż po grze z rekordem, a nie jedna stała strategia.
-            if score > best:
+            if not self._best_zapisany or score > best:
                 best = score
                 self.agent.save(self._plik_best)
+                self._best_zapisany = True
             self._push(score, best, ep_i + 1, total, float(np.mean(straty)) if straty else 0.0)
             self._dziennik.zapisz(ep_i + 1, score, best, self._liczba_pól,
                                   kroki=game.iteracja_klatki, wygrana=game.wygrana,

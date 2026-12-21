@@ -37,6 +37,8 @@ def wczytaj(ścieżka):
     """CSV → słownik kolumn (listy liczb; puste pola jako NaN)."""
     with open(ścieżka, encoding='utf-8') as f:
         wiersze = list(csv.DictReader(f))
+    if not wiersze:
+        raise ValueError(f'{ścieżka}: plik nie zawiera żadnej zakończonej gry')
     kolumny = {}
     for k in wiersze[0]:
         if k == 'powod_konca':                 # kolumna tekstowa
